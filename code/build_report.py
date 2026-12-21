@@ -140,7 +140,7 @@ def build():
         f'''<h3>川沙两居室的三个月预算</h3><p>川沙、两室一厅、65㎡、中层，挂牌同时标注电梯、轨交及含南朝向。模型估计整套约 {case['estimated_monthly_rent']:.0f} 元/月，达到 4000 元的概率为 {case['probability']:.1%}。开发集中同板块同户型有 {case['fit_support']['n']} 条。</p>
         <p>若最后看到的挂牌价为 4000 元/月，就按这个数做预算。假设两人各承担一半，每人每月另付 200 元，按月支付并各交一个月个人租金作可退押金。则每人每月支出 2200 元，三个月共支出 6600 元，首月连同押金需准备 4200 元。押金另列，首月租金不重复计入。</p>
         <h3>这批房源能说明什么</h3><p>数据来自单平台和特定价格搜索档，上限处挂牌集中。结果适用于这一批一居、两居挂牌的预算比较。找房时，还要确认房子是否仍在出租、房东是否接受短租，以及合同中有哪些额外费用。要把这个估价方法用到其他月份，还需要收集不同价位的新挂牌，重新检验误差。</p>
-        <h3>复现与资料</h3><p>数据见 data，训练和报告入口见 code，最终系数及两类阈值见 models。README 说明如何重新训练模型，原始文件的校验值见《来源与字段》。交互 HTML 提供原始报价筛选、属性估价与分摊测算。</p>
+        <h3>复现与资料</h3><p>数据、模型和代码均可从 <a href="https://github.com/WuAnTheShy/pudong-internship-rent-2026">GitHub 项目仓库</a> 下载。README 说明如何重新训练模型。下载交互报告后，可以按挂牌价筛选房源，也可以输入面积和户型估价，再算自己该付多少房租。</p>
         <p class="muted">资料：yuancaoyaoHW，China-rent-skills，固定文件提交 9e2fd77。方法参照课程《回归分析》《广义线性回归》和《数据预处理》。OpenAI Codex 辅助编程、核验与撰写。统计量由本地数据计算。</p>'''))
     compact=d.sort_values(['rent','source_row'])[['market','rooms','area_m2','rent','community']].values.tolist()
     payload=json.dumps(dict(rows=compact,model=m),ensure_ascii=False).replace('<',r'\u003c')
