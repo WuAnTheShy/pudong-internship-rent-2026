@@ -63,6 +63,7 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     assert.equal(Math.round(ref.rent),3659);
     await page.getByRole("button",{name:"估算月租并计算预算"}).click();
     assert.match(await page.locator("#estimate").innerText(),/3,659 元/);
+    assert.match(await page.locator("#estimate").innerText(),/26\.7%。按 35% 的提醒门槛，未触发高报价提醒/);
     assert.equal(await page.locator("#costRent").inputValue(),"3659");
     await page.locator("#costRent").fill("4000");
     assert.match(await page.locator("#expense").innerText(),/2,200 元.*6,600 元.*4,200 元/);

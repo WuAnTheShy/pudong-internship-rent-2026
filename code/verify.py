@@ -61,6 +61,22 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(confusion_matrix(TEST.high,TEST.prob>=MODEL['cutoff']).tolist(),c['cm'])
         self.assertAlmostEqual(((TEST.high-TEST.prob)**2).mean(),c['brier'])
 
+    def test_alert_thresholds(self):
+        selection = RESULTS['selection']
+        candidates = selection['cutoff_validation']
+        chosen = max(candidates, key=lambda x: (min(x['recall'], x['precision']), x['f1'], -abs(x['cutoff']-.5)))
+        self.assertEqual(chosen['cutoff'], MODEL['cutoff'])
+        for scheme, column, cutoff in [('原方案','pred_high_original',selection['original_f1_cutoff']),
+                                       ('均衡方案','pred_high',MODEL['cutoff'])]:
+            rows = RESULTS['cutoff_comparison'][scheme]
+            self.assertEqual(cutoff, rows['cutoff'])
+            np.testing.assert_array_equal(TEST[column], TEST.prob >= cutoff)
+            tn, fp, fn, tp = confusion_matrix(TEST.high, TEST[column]).ravel()
+            self.assertEqual(rows['cm'], [[tn, fp], [fn, tp]])
+            self.assertAlmostEqual(rows['precision'], tp/(tp+fp))
+            self.assertAlmostEqual(rows['recall'], tp/(tp+fn))
+            self.assertAlmostEqual(rows['f1'], 2*tp/(2*tp+fp+fn))
+
     def test_cost_and_scenario(self):
         b = budget(4000,.5,3,200,1)
         self.assertEqual([b[k] for k in ['monthly_cost','period_cost','first_month_cash','refundable_deposit']],
@@ -71,6 +87,7 @@ class ProjectChecks(unittest.TestCase):
                 result = estimate(MODEL,row)
                 self.assertAlmostEqual(result['estimated_monthly_rent'],row['pred'])
                 self.assertAlmostEqual(result['probability'],row['prob'])
+                self.assertEqual(result['predicted_high'],bool(row['pred_high']))
             else:
                 with self.assertRaises(ValueError):
                     estimate(MODEL,row)

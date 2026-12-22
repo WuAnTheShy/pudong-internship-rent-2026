@@ -97,8 +97,18 @@ def train():
                       'auc':float(roc_auc_score(val.high,probabilities[k]))}
     reg_name = min(reg_val,key=lambda k:reg_val[k]['rmse'])
     cls_name = min(cls_val,key=lambda k:cls_val[k]['brier'])
-    cutoff = min(np.arange(10,91,5)/100, key=lambda c: (-f1_score(val.high,probabilities[cls_name]>=c),abs(c-.5)))
+    # Select both operating points before refitting on the development groups.
+    candidates = []
+    for percent in range(10, 91, 5):
+        cut = percent / 100
+        label = probabilities[cls_name] >= cut
+        candidates.append(dict(cutoff=cut, precision=float(precision_score(val.high,label,zero_division=0)),
+                               recall=float(recall_score(val.high,label)), f1=float(f1_score(val.high,label))))
+    balanced = max(candidates, key=lambda x: (min(x['precision'],x['recall']), x['f1'], -abs(x['cutoff']-.5)))
+    original = max(candidates, key=lambda x: (x['f1'], -abs(x['cutoff']-.5)))
+    cutoff = balanced['cutoff']
     selection = dict(regression=reg_name,classification=cls_name,cutoff=float(cutoff),threshold=threshold,
+                     original_f1_cutoff=original['cutoff'], cutoff_validation=candidates,
                      regression_validation=reg_val,classification_validation=cls_val)
     save_json(ROOT/'models/selection.json',selection)
     ols = fit_ols(dev,reg_name)
@@ -111,7 +121,8 @@ def train():
     save_json(ROOT/'models/model.json',bundle)
     pred = score(ols,test)
     prob = score(logit,test,True)
-    test = test.assign(pred=pred,prob=prob,pred_high=(prob>=cutoff).astype(int),error=pred-test.rent)
+    test = test.assign(pred=pred,prob=prob,pred_high=(prob>=cutoff).astype(int),
+                       pred_high_original=(prob>=original['cutoff']).astype(int),error=pred-test.rent)
     test.to_csv(TABLES/'test_predictions.csv',index=False,encoding='utf-8-sig')
     layout_base = test.rooms.map(dev.groupby('rooms').rent.median())
     regression = {'开发集总体中位数':reg_metrics(test.rent,np.full(len(test),dev.rent.median())),
@@ -139,7 +150,10 @@ def train():
     worst = test.loc[test.error.abs().idxmax(),['source_row','community','market','rooms','area_m2','rent','pred']].to_dict()
     for k in ('source_row','rooms','rent'):
         worst[k] = int(worst[k])
+    cutoff_comparison = {'原方案':dict(cutoff=original['cutoff'], **class_metrics(test.high,prob,original['cutoff'])),
+                         '均衡方案':dict(cutoff=cutoff, **classification[cls_name])}
     summary = dict(sample=sample,splits=splits,selection=selection,regression=regression,classification=classification,
+                   cutoff_comparison=cutoff_comparison,
                    bootstrap={'mae':np.quantile(errors,[.025,.975]).tolist(),'auc':np.quantile(aucs,[.025,.975]).tolist()},
                    by_rooms=by_rooms,worst=worst)
     save_json(TABLES/'evaluation.json',summary)

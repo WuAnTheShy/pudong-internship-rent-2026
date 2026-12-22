@@ -55,6 +55,12 @@ def draw(d, test):
     fpr,tpr,_=roc_curve(test.high,test.prob)
     axes[0].plot(fpr,tpr,color=TEAL,lw=2)
     axes[0].plot([0,1],[0,1],'--',color='#859297')
+    for column, label, marker, color in [('pred_high_original','原门槛','o',OCHRE),
+                                         ('pred_high','现用门槛','s',TEAL)]:
+        false_alarm = test.loc[test.high == 0, column].mean()
+        recall = test.loc[test.high == 1, column].mean()
+        axes[0].scatter(false_alarm, recall, label=label, marker=marker, color=color, zorder=3)
+    axes[0].legend(loc='lower right', frameon=False, fontsize=8)
     axes[0].set(title='测试集 ROC',xlabel='普通挂牌被误报的比例',ylabel='高报价被识别的比例')
     cuts=np.array([0,.2,.4,.6,.8,1.000001])
     means=[];actual=[];counts=[]

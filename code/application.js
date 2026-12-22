@@ -81,7 +81,8 @@ function activate() {
       const s = result.support;
       const outside = !s || num("size")<s.min || num("size")>s.max;
       get("estimate").textContent = "估计整套月租 "+fmt(result.rent)+" 元，达到 "+fmt(data.model.threshold)+
-        " 元的预测概率 "+(result.prob*100).toFixed(1)+"%，模型判为"+(result.high?"高报价":"普通报价")+
+        " 元的预测概率 "+(result.prob*100).toFixed(1)+"%。按 "+fmt(data.model.cutoff*100)+
+        "% 的提醒门槛，"+(result.high?"提示可能为高报价":"未触发高报价提醒")+
         "。参与拟合的同板块、同户型挂牌有 "+(s?s.n:0)+" 条。"+(outside?"这个面积超出了这组挂牌的面积范围，估价请慎用。":"");
       get("costRent").value = Math.round(result.rent);
       cost();

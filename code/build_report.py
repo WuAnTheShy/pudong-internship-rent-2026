@@ -91,7 +91,7 @@ def build():
     <h3>研究问题</h3><p class="lead">在浦东找实习住处时，知道板块、户型和面积，能把整套月租估得多准？我们用同一批挂牌估算租金，并判断哪些房源的月报价可能达到 4000 元。</p>
     <div class="metric"><div><strong>{len(d):,}</strong>整租挂牌记录</div><div><strong>{int(d.rent.median()):,} 元</strong>样本整套月租中位数</div><div><strong>{reg['mae']:.0f} 元</strong>测试房源平均估价误差</div></div>
     <h3>主要发现</h3><p>一居挂牌月租中位数为 3500 元，两居为 4000 元。以月租 4000 元的两居室为例，两人若平摊租金，每人每月需准备 2000 元，水电等费用另算。</p>
-    <p>为了检验模型能否估准其他小区的租金，我们留出 266 条房源做测试，这些房源所在的小区都没有参与建模。模型估价与挂牌月租平均相差 {reg['mae']:.0f} 元。分类模型找出了全部 {tp} 条高报价房源，也把 {fp} 条低于 4000 元的房源判成了高报价。</p>
+    <p>我们留出 266 条挂牌检验模型在其他小区的表现。模型估价与挂牌月租平均相差 {reg['mae']:.0f} 元。按 {m['cutoff']:.0%} 的概率门槛提醒时，{tp+fn} 条高报价中找出了 {tp} 条，漏掉 {fn} 条；另外有 {fp} 条普通报价也触发了提醒。</p>
     <h3>数据范围</h3><p>据数据整理者说明，这批安居客挂牌采集于 2026 年 6 月，整套报价在 1750—4500 元/月之间。挂牌只记录了房东或中介的要价。最终签约金额、租客身份和居住时长都无法从中确定。</p>
     <p>挂牌数据由 yuancaoyaoHW 整理，见 China-rent-skills 的 <a href="{SOURCE}">固定版本 CSV</a>，采集时间见<a href="{UPSTREAM}">原仓库说明</a>。</p>
     <p class="screen"><a class="button" href="#workbench">查看房源与预算</a></p><footer>研究摘要　 ·　1 / 7</footer></article>''')
@@ -122,10 +122,15 @@ def build():
         <p>最大绝对误差出现在{worst['market']}的{worst['community']}，挂牌 {worst['rent']} 元，模型估计 {worst['pred']:.0f} 元。装修、实际维护和附加收费等字段不足，单条挂牌应结合实际合同条件核实。</p>'''))
     cv=v['classification_validation']
     crows=[[k,f"{x['brier']:.4f}",f"{x['auc']:.3f}"] for k,x in cv.items()]
+    comparison=s['cutoff_comparison']
+    cutrows=[[name,f"{x['cutoff']:.0%}",f"{x['precision']:.1%}",f"{x['recall']:.1%}",f"{x['f1']:.3f}",
+              x['cm'][0][1],x['cm'][1][0]] for name,x in comparison.items()]
+    validation=next(x for x in v['cutoff_validation'] if x['cutoff']==m['cutoff'])
     pages.append(section(5,'高报价识别与误报成本',f'''<p>用逻辑回归估计整套月租达到 {m['threshold']:,.0f} 元的概率。除了普通逻辑回归，还比较了三种 L2 正则化强度。验证时用 Brier 分数衡量预测概率与实际结果的差距，分数越低越好。</p>'''+
         table(['方案','验证 Brier（越低越好）','验证 AUC'],crows)+picture('classification','图 3　独立测试的排序与概率校准。校准以 0.2 宽度分箱，样本少的分箱波动较大。')+
-        f'''<p>概率阈值在验证集以 F1 最大化选择，范围 0.10—0.90，步长 0.05，最终为 {m['cutoff']:.2f}。测试 AUC {cls['auc']:.3f}，Brier {cls['brier']:.3f}。同批测试的扩展普通逻辑回归 Brier 为 {s['classification']['扩展普通逻辑回归']['brier']:.3f}，正则化在该指标上未取得测试优势。</p>
-        <p>命中 {tp}、漏报 {fn}、误报 {fp}、正确排除 {tn} 条。召回率 {cls['recall']:.1%}，精确率 {cls['precision']:.1%}，F1 为 {cls['f1']:.3f}。也就是说，模型标出的房源中，约一半实际报价低于 4000 元。用它初筛时，仍要查看挂牌金额后再决定是否超预算。</p>'''))
+        f'''<p>在 229 条验证挂牌上，从 10% 到 90% 每隔 5 个百分点试一个提醒门槛。原方案选 F1 最高者。为减少误报，现改选精确率和召回率中较低一项最高的门槛，同分时优先选 F1 较高者。选得 {m['cutoff']:.0%}，验证精确率 {validation['precision']:.1%}、召回率 {validation['recall']:.1%}。</p>'''+
+        table(['同批测试','门槛','精确率','召回率','F1','误报','漏报'],cutrows)+
+        f'''<p>两种门槛使用同一组概率，测试 AUC 均为 {cls['auc']:.3f}。新门槛下，{tp+fp} 次提醒中有 {tp} 条确实为高报价。测试 Brier 为 {cls['brier']:.3f}，普通扩展逻辑回归为 {s['classification']['扩展普通逻辑回归']['brier']:.3f}。这次调整源于原方案的误报，表中复用了同一批测试挂牌，实际效果仍需用新月份数据检验。</p>'''))
     co=dict(zip(m['ols']['fields'],zip(m['ols']['coef'],m['ols']['ci'])))
     cr=[[k,f'{co[k][0]:+.0f}',f'[{co[k][1][0]:+.0f}, {co[k][1][1]:+.0f}]'] for k in ['面积每10㎡','两室','板块_川沙','电梯标签','轨交标签','楼层_未标']]
     ci=s['bootstrap']
