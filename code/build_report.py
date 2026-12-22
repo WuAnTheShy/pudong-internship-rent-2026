@@ -50,7 +50,12 @@ def controls(model, d):
     <label>实际挂牌板块<select id="place"><option value="">全部</option>{options(sorted(d.market.unique()))}</select></label>
     <label>整套户型<select id="layout"><option value="">全部</option><option value="1">一室一厅</option><option value="2">两室一厅</option></select></label>
     <label>整套月租上限（元）<input type="number" min="0" id="cap" value="4000"></label></div>
-    <p id="filterResult"></p><div class="scroll"><table><thead><tr><th>小区</th><th>板块</th><th>户型</th><th>面积（㎡）</th><th>整套元/月</th></tr></thead><tbody id="sampleBody"></tbody></table></div>
+    <p id="filterResult" role="status"></p><div class="scroll"><table><thead><tr><th>小区</th><th>板块</th><th>户型</th><th>面积（㎡）</th><th>整套元/月</th></tr></thead><tbody id="sampleBody"></tbody></table></div>
+    <nav class="pagination" id="listPages" aria-label="挂牌列表分页" hidden>
+      <button type="button" id="prevPage">上一页</button>
+      <label>第 <select id="listPage" aria-label="选择页码"></select> 页，共 <span id="pageCount"></span> 页</label>
+      <button type="button" id="nextPage">下一页</button>
+    </nav>
     <h3>按房源条件估算月租</h3><p>覆盖九个主要挂牌板块。勾选房源页面明确展示的标签。</p>
     <form id="estimator"><div class="controls">
     <label>挂牌板块<select id="areaMarket">{options(['川沙']+[x for x in AREAS if x!='川沙'])}</select></label>

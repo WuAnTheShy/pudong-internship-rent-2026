@@ -2,6 +2,16 @@
 @media(max-width:650px){main{margin:0}.sheet,.interactive{padding:20px 14px}.controls,.metric{grid-template-columns:1fr 1fr}h1{font-size:25px}.scroll table{min-width:460px}}
 @page{size:A4;margin:15mm 17mm}
 @media print{html{scroll-behavior:auto}body,main{background:white;margin:0;max-width:none;font-size:11pt;line-height:1.65}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{box-sizing:border-box;padding:5mm 1mm 0;margin:0;break-after:page;border-top:2pt solid #206463}.sheet:last-of-type{break-after:auto}.interactive,.screen{display:none!important}h1{font-size:23pt}h2{font-size:18pt}h3{font-size:12.5pt}table{font-size:9.6pt;margin:8pt 0}td,th{padding:3.5pt 5pt}figure,.metric,tr{break-inside:avoid}.metric strong{font-size:19pt}.lead{font-size:13pt}figcaption,footer,.muted{font-size:9pt}}
+.pagination:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 8px 0 20px;
+}
+.pagination label, .pagination select { display: inline-block; width: auto; }
+.pagination button:disabled { background: #dbe3e1; color: #516461; cursor: default; }
 </style></head><body><main><article class="sheet"><header>统计分析与建模　／　2026 年期末项目</header>
     <h1>上海浦东实习租房报价分析与高租金房源识别</h1><p class="lead">基于一居、两居整租数据</p>
     <h3>研究问题</h3><p class="lead">在浦东找实习住处时，知道板块、户型和面积，能把整套月租估得多准？我们用同一批挂牌估算租金，并判断哪些房源的月报价可能达到 4000 元。</p>
@@ -25,7 +35,12 @@
     <label>实际挂牌板块<select id="place"><option value="">全部</option><option>北蔡</option><option>周浦</option><option>唐镇</option><option>川沙</option><option>康桥</option><option>张江</option><option>御桥</option><option>曹路</option><option>王港</option><option>花木</option><option>金桥</option></select></label>
     <label>整套户型<select id="layout"><option value="">全部</option><option value="1">一室一厅</option><option value="2">两室一厅</option></select></label>
     <label>整套月租上限（元）<input type="number" min="0" id="cap" value="4000"></label></div>
-    <p id="filterResult"></p><div class="scroll"><table><thead><tr><th>小区</th><th>板块</th><th>户型</th><th>面积（㎡）</th><th>整套元/月</th></tr></thead><tbody id="sampleBody"></tbody></table></div>
+    <p id="filterResult" role="status"></p><div class="scroll"><table><thead><tr><th>小区</th><th>板块</th><th>户型</th><th>面积（㎡）</th><th>整套元/月</th></tr></thead><tbody id="sampleBody"></tbody></table></div>
+    <nav class="pagination" id="listPages" aria-label="挂牌列表分页" hidden>
+      <button type="button" id="prevPage">上一页</button>
+      <label>第 <select id="listPage" aria-label="选择页码"></select> 页，共 <span id="pageCount"></span> 页</label>
+      <button type="button" id="nextPage">下一页</button>
+    </nav>
     <h3>按房源条件估算月租</h3><p>覆盖九个主要挂牌板块。勾选房源页面明确展示的标签。</p>
     <form id="estimator"><div class="controls">
     <label>挂牌板块<select id="areaMarket"><option>川沙</option><option>金桥</option><option>曹路</option><option>周浦</option><option>康桥</option><option>北蔡</option><option>御桥</option><option>张江</option><option>唐镇</option></select></label>
@@ -74,13 +89,22 @@ function activate() {
   const fmt = n => Math.round(n).toLocaleString("zh-CN");
   const num = id => Number(get(id).value);
   const tag = id => get(id).checked ? 1 : 0;
-  function filter() {
-    const rows = data.rows.filter(r => (!get("place").value || r[0]===get("place").value) &&
-      (!num("layout") || r[1]===num("layout")) && (get("cap").value==="" || r[3]<=num("cap")));
-    get("filterResult").textContent = "共 "+rows.length+" 条。按整套月租从低到高排列，最多显示 12 条。";
+  const pageSize = 12;
+  const pagePicker = get("listPage");
+  let matches = [];
+
+  function showPage(page) {
+    const start = (page - 1) * pageSize;
+    const end = Math.min(start + pageSize, matches.length);
+    pagePicker.value = String(page);
+    get("prevPage").disabled = page <= 1;
+    get("nextPage").disabled = end >= matches.length;
+    get("filterResult").textContent = matches.length
+      ? `共 ${matches.length} 条，按整套月租从低到高排列。每页最多 ${pageSize} 条，当前显示第 ${start + 1} 至 ${end} 条。`
+      : "没有符合条件的挂牌。可调整板块、户型或月租上限。";
     const body = get("sampleBody");
     body.replaceChildren();
-    for (const row of rows.slice(0,12)) {
+    for (const row of matches.slice(start, end)) {
       const tr = document.createElement("tr");
       for (const value of [row[4],row[0],row[1]+"室1厅",row[2],fmt(row[3])]) {
         const td = document.createElement("td"); td.textContent = value; tr.append(td);
@@ -88,6 +112,24 @@ function activate() {
       body.append(tr);
     }
   }
+  function filter() {
+    const market = get("place").value;
+    const rooms = num("layout");
+    const cap = get("cap").value === "" ? Infinity : num("cap");
+    matches = data.rows.filter(row =>
+      (!market || row[0] === market) && (!rooms || row[1] === rooms) && row[3] <= cap);
+    const pages = Math.ceil(matches.length / pageSize);
+    get("listPages").hidden = pages === 0;
+    get("pageCount").textContent = pages;
+    pagePicker.replaceChildren();
+    for (let page = 1; page <= pages; page++) {
+      pagePicker.add(new Option(String(page), String(page)));
+    }
+    showPage(1);
+  }
+  get("prevPage").addEventListener("click", () => showPage(Number(pagePicker.value) - 1));
+  get("nextPage").addEventListener("click", () => showPage(Number(pagePicker.value) + 1));
+  pagePicker.addEventListener("change", () => showPage(Number(pagePicker.value)));
   get("listFilter").addEventListener("input",filter);
   filter();
   get("estimator").addEventListener("submit",event => {

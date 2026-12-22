@@ -30,13 +30,22 @@ function activate() {
   const fmt = n => Math.round(n).toLocaleString("zh-CN");
   const num = id => Number(get(id).value);
   const tag = id => get(id).checked ? 1 : 0;
-  function filter() {
-    const rows = data.rows.filter(r => (!get("place").value || r[0]===get("place").value) &&
-      (!num("layout") || r[1]===num("layout")) && (get("cap").value==="" || r[3]<=num("cap")));
-    get("filterResult").textContent = "共 "+rows.length+" 条。按整套月租从低到高排列，最多显示 12 条。";
+  const pageSize = 12;
+  const pagePicker = get("listPage");
+  let matches = [];
+
+  function showPage(page) {
+    const start = (page - 1) * pageSize;
+    const end = Math.min(start + pageSize, matches.length);
+    pagePicker.value = String(page);
+    get("prevPage").disabled = page <= 1;
+    get("nextPage").disabled = end >= matches.length;
+    get("filterResult").textContent = matches.length
+      ? `共 ${matches.length} 条，按整套月租从低到高排列。每页最多 ${pageSize} 条，当前显示第 ${start + 1} 至 ${end} 条。`
+      : "没有符合条件的挂牌。可调整板块、户型或月租上限。";
     const body = get("sampleBody");
     body.replaceChildren();
-    for (const row of rows.slice(0,12)) {
+    for (const row of matches.slice(start, end)) {
       const tr = document.createElement("tr");
       for (const value of [row[4],row[0],row[1]+"室1厅",row[2],fmt(row[3])]) {
         const td = document.createElement("td"); td.textContent = value; tr.append(td);
@@ -44,6 +53,24 @@ function activate() {
       body.append(tr);
     }
   }
+  function filter() {
+    const market = get("place").value;
+    const rooms = num("layout");
+    const cap = get("cap").value === "" ? Infinity : num("cap");
+    matches = data.rows.filter(row =>
+      (!market || row[0] === market) && (!rooms || row[1] === rooms) && row[3] <= cap);
+    const pages = Math.ceil(matches.length / pageSize);
+    get("listPages").hidden = pages === 0;
+    get("pageCount").textContent = pages;
+    pagePicker.replaceChildren();
+    for (let page = 1; page <= pages; page++) {
+      pagePicker.add(new Option(String(page), String(page)));
+    }
+    showPage(1);
+  }
+  get("prevPage").addEventListener("click", () => showPage(Number(pagePicker.value) - 1));
+  get("nextPage").addEventListener("click", () => showPage(Number(pagePicker.value) + 1));
+  pagePicker.addEventListener("change", () => showPage(Number(pagePicker.value)));
   get("listFilter").addEventListener("input",filter);
   filter();
   get("estimator").addEventListener("submit",event => {

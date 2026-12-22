@@ -2,3 +2,13 @@
 @media(max-width:650px){main{margin:0}.sheet,.interactive{padding:20px 14px}.controls,.metric{grid-template-columns:1fr 1fr}h1{font-size:25px}.scroll table{min-width:460px}}
 @page{size:A4;margin:15mm 17mm}
 @media print{html{scroll-behavior:auto}body,main{background:white;margin:0;max-width:none;font-size:11pt;line-height:1.65}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{box-sizing:border-box;padding:5mm 1mm 0;margin:0;break-after:page;border-top:2pt solid #206463}.sheet:last-of-type{break-after:auto}.interactive,.screen{display:none!important}h1{font-size:23pt}h2{font-size:18pt}h3{font-size:12.5pt}table{font-size:9.6pt;margin:8pt 0}td,th{padding:3.5pt 5pt}figure,.metric,tr{break-inside:avoid}.metric strong{font-size:19pt}.lead{font-size:13pt}figcaption,footer,.muted{font-size:9pt}}
+.pagination:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 8px 0 20px;
+}
+.pagination label, .pagination select { display: inline-block; width: auto; }
+.pagination button:disabled { background: #dbe3e1; color: #516461; cursor: default; }
