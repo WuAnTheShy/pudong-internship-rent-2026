@@ -70,4 +70,3 @@ py -3.12 -m venv .venv
 py -3 code/common.py --market 川沙 --rooms 2 --area 65 --floor 中层 --south 1 --elevator 1 --metro 1
 ```
 
-本项目使用 OpenAI Codex 辅助编程、核验和文字整理。
