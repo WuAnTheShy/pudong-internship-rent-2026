@@ -1,6 +1,9 @@
 """Build the self-contained interactive report and its A4 print edition."""
+from __future__ import annotations
+
 import argparse
 import base64
+from collections.abc import Iterable, Mapping, Sequence
 import html
 import json
 import os
@@ -9,43 +12,68 @@ import shutil
 import subprocess
 import tempfile
 import time
+from typing import Any
 
 import numpy as np
 import pandas as pd
-from common import AREAS, BANDS, ROOT, budget, estimate
+
+from common import AREAS, BANDS, ROOT, estimate
 from figures import draw
 from prepare import iqr_bounds
 
-REPORT = ROOT/'report'
-CODE = ROOT/'code'
+REPORT = ROOT / 'report'
+CODE = ROOT / 'code'
 SOURCE = 'https://github.com/yuancaoyaoHW/China-rent-skills/blob/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1/anjuke_candidates_clean.csv'
 UPSTREAM = 'https://github.com/yuancaoyaoHW/China-rent-skills#样本数据说明'
 TITLE = '上海浦东实习租房报价分析与高租金房源识别'
 SUBTITLE = '基于一居、两居整租数据'
 
 
-def table(headers, rows):
-    def row(values, tag):
-        return '<tr>'+''.join(f'<{tag}>{html.escape(str(v))}</{tag}>' for v in values)+'</tr>'
-    return '<div class="scroll"><table><thead>'+row(headers,'th')+'</thead><tbody>'+''.join(row(r,'td') for r in rows)+'</tbody></table></div>'
+def _require_file(path: Path) -> Path:
+    if not path.is_file():
+        raise FileNotFoundError(f'缺少必要输入文件：{path}，请先运行 code/train.py。')
+    return path
 
 
-def picture(name, text):
-    encoded = base64.b64encode((REPORT/'figures'/(name+'.png')).read_bytes()).decode()
-    return f'<figure><img alt="{text}" src="data:image/png;base64,{encoded}"><figcaption>{text}</figcaption></figure>'
+def table(headers: Sequence[Any], rows: Iterable[Sequence[Any]]) -> str:
+    """Render an HTML table with escaped cells inside a horizontal scroll wrapper."""
+    def row(values: Sequence[Any], tag: str) -> str:
+        return '<tr>' + ''.join(f'<{tag}>{html.escape(str(v))}</{tag}>' for v in values) + '</tr>'
+    return (
+        '<div class="scroll"><table><thead>'
+        + row(headers, 'th')
+        + '</thead><tbody>'
+        + ''.join(row(r, 'td') for r in rows)
+        + '</tbody></table></div>'
+    )
 
 
-def section(i, title, body):
-    return f'<article class="sheet" id="study-{i}"><header>统计分析与建模　／　上海浦东整租研究</header><h2>{title}</h2>{body}<footer>2026 年 6 月挂牌快照　 ·　整套月租（人民币元）　 ·　{i} / 8</footer></article>'
+def picture(name: str, text: str) -> str:
+    """Embed a PNG figure from ``report/figures`` as a base64 data URI."""
+    img_path = _require_file(REPORT / 'figures' / f'{name}.png')
+    encoded = base64.b64encode(img_path.read_bytes()).decode('ascii')
+    safe_text = html.escape(text)
+    return f'<figure><img alt="{safe_text}" src="data:image/png;base64,{encoded}"><figcaption>{safe_text}</figcaption></figure>'
 
 
-def options(items):
+def section(i: int, title: str, body: str) -> str:
+    """Wrap one A4 sheet section with consistent header and page footer."""
+    return (
+        f'<article class="sheet" id="study-{i}">'
+        '<header>统计分析与建模　／　上海浦东整租研究</header>'
+        f'<h2>{html.escape(title)}</h2>{body}'
+        f'<footer>2026 年 6 月挂牌快照　 ·　整套月租（人民币元）　 ·　{i} / 8</footer>'
+        '</article>'
+    )
+
+
+def options(items: Iterable[str]) -> str:
+    """Render HTML ``<option>`` tags with escaped text."""
     return ''.join(f'<option>{html.escape(x)}</option>' for x in items)
 
 
-def controls(model, d):
-    min_a,max_a=model['area_range']
-    markets=options(AREAS)
+def controls(model: Mapping[str, Any], d: pd.DataFrame) -> str:
+    min_a, max_a = model['area_range']
     return f'''<section class="interactive" id="workbench"><h2>实习租房预算</h2>
     <h3>查询挂牌</h3><div class="controls" id="listFilter">
     <label>实际挂牌板块<select id="place"><option value="">全部</option>{options(sorted(d.market.unique()))}</select></label>
@@ -76,16 +104,26 @@ def controls(model, d):
     <output id="expense" aria-live="polite"></output><p class="muted">三个月的预算按你填写的条件计算。租期、押金和服务费请以合同为准。</p></section>'''
 
 
-def build():
-    d=pd.read_csv(ROOT/'data/processed/listings.csv')
-    s=json.loads((REPORT/'tables/evaluation.json').read_text(encoding='utf-8'))
-    m=json.loads((ROOT/'models/model.json').read_text(encoding='utf-8'))
-    test=pd.read_csv(REPORT/'tables/test_predictions.csv')
-    draw(d,test)
+def build() -> Path:
+    """Build figures and assemble the self-contained interactive HTML report."""
+    listings_path = _require_file(ROOT / 'data/processed/listings.csv')
+    eval_path = _require_file(REPORT / 'tables/evaluation.json')
+    model_path = _require_file(ROOT / 'models/model.json')
+    test_path = _require_file(REPORT / 'tables/test_predictions.csv')
+    css_path = _require_file(CODE / 'style.css')
+    js_path = _require_file(CODE / 'application.js')
+
+    d = pd.read_csv(listings_path)
+    s = json.loads(eval_path.read_text(encoding='utf-8'))
+    m = json.loads(model_path.read_text(encoding='utf-8'))
+    test = pd.read_csv(test_path)
+    draw(d, test)
     reg=s['regression'][m['ols']['name']]
     cls=s['classification'][m['logit']['name']]
-    tn,fp=cls['cm'][0]; fn,tp=cls['cm'][1]
-    q=s['sample']; v=s['selection']
+    tn, fp = cls['cm'][0]
+    fn, tp = cls['cm'][1]
+    q = s['sample']
+    v = s['selection']
     pages=[]
     pages.append(f'''<article class="sheet"><header>统计分析与建模　／　2026 年期末项目</header>
     <h1>{TITLE}</h1><p class="lead">{SUBTITLE}</p>
@@ -180,49 +218,77 @@ def build():
         <h3>如何复核</h3>
         <p>测试预测表中，prob 是普通逻辑回归的概率，prob_l2 是 L2 对照概率。前者决定网页提醒。逐条比较两列与 35% 的大小，再与实际标签 high 核对，即可复算上表。</p>
         <p class="muted">方法参考　<a href="https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm">NIST 统计手册 7.1.6 节</a>（异常值标记）与 <a href="https://scikit-learn.org/stable/modules/classification_threshold.html">scikit-learn 分类阈值指南</a>（预测概率与提醒门槛）。</p>'''))
-    compact=d.sort_values(['rent','source_row'])[['market','rooms','area_m2','rent','community']].values.tolist()
-    payload=json.dumps(dict(rows=compact,model=m),ensure_ascii=False).replace('<',r'\u003c')
-    css=(CODE/'style.css').read_text(encoding='utf-8')
-    js=(CODE/'application.js').read_text(encoding='utf-8')
-    body=''.join(pages)+controls(m,d)
-    output=REPORT/'研究报告与预算工具.html'
-    output.write_text(f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{TITLE}</title><style>{css}</style></head><body><main>{body}</main><script type="application/json" id="payload">{payload}</script><script>{js}</script></body></html>',encoding='utf-8')
+    compact = d.sort_values(['rent', 'source_row'])[['market', 'rooms', 'area_m2', 'rent', 'community']].values.tolist()
+    payload = json.dumps(dict(rows=compact, model=m), ensure_ascii=False).replace('<', r'\u003c')
+    css = css_path.read_text(encoding='utf-8')
+    js = js_path.read_text(encoding='utf-8')
+    body = ''.join(pages) + controls(m, d)
+    output = REPORT / '研究报告与预算工具.html'
+    output.write_text(
+        f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+        f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>{html.escape(TITLE)}</title><style>{css}</style></head>'
+        f'<body><main>{body}</main><script type="application/json" id="payload">{payload}</script>'
+        f'<script>{js}</script></body></html>',
+        encoding='utf-8',
+    )
     return output
 
 
-def print_pdf(source, browser=None):
-    options=[browser,shutil.which('msedge'),shutil.which('google-chrome'),shutil.which('chromium'),
-             str(Path(os.environ.get('PROGRAMFILES(X86)','C:/Program Files (x86)'))/'Microsoft/Edge/Application/msedge.exe')]
-    browser=next((b for b in options if b and Path(b).is_file()),None)
-    if not browser:
+def print_pdf(source: Path, browser: str | None = None) -> Path:
+    """Print the generated HTML report to A4 PDF using headless Edge or Chromium."""
+    candidates = [
+        browser,
+        shutil.which('msedge'),
+        shutil.which('google-chrome'),
+        shutil.which('chromium'),
+        str(Path(os.environ.get('PROGRAMFILES(X86)', 'C:/Program Files (x86)')) / 'Microsoft/Edge/Application/msedge.exe'),
+        str(Path(os.environ.get('PROGRAMFILES', 'C:/Program Files')) / 'Microsoft/Edge/Application/msedge.exe'),
+        str(Path(os.environ.get('PROGRAMFILES', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'),
+    ]
+    resolved_browser = next((b for b in candidates if b and Path(b).is_file()), None)
+    if not resolved_browser:
         raise RuntimeError('请用 --browser 指定 Chromium 或 Edge，或在 HTML 中选择打印为 PDF。')
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        output=Path(tmp)/'report.pdf'
-        command=[browser,'--headless=new','--disable-gpu','--disable-extensions','--disable-background-networking',
-                 '--no-first-run','--no-pdf-header-footer','--user-data-dir='+str(Path(tmp)/'profile'),
-                 '--print-to-pdf='+str(output),source.as_uri()]
-        subprocess.run(command,check=True,timeout=90,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        output = Path(tmp) / 'report.pdf'
+        command = [
+            resolved_browser, '--headless=new', '--disable-gpu', '--disable-extensions',
+            '--disable-background-networking', '--no-first-run', '--no-pdf-header-footer',
+            '--user-data-dir=' + str(Path(tmp) / 'profile'),
+            '--print-to-pdf=' + str(output),
+            source.resolve().as_uri(),
+        ]
+        try:
+            subprocess.run(command, check=True, timeout=90, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f'无头浏览器导出 PDF 失败：{exc}') from exc
         # On Windows the launcher can exit while the browser is still writing.
         deadline = time.monotonic() + 30
+        target = REPORT / '项目报告.pdf'
         while time.monotonic() < deadline:
             try:
                 pdf = output.read_bytes()
             except (FileNotFoundError, PermissionError):
                 pdf = b''
             if pdf.rstrip().endswith(b'%%EOF'):
-                (REPORT/'项目报告.pdf').write_bytes(pdf)
-                return
+                target.write_bytes(pdf)
+                return target
             time.sleep(0.2)
         raise RuntimeError('浏览器未能在规定时间内写完 PDF。')
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--html-only',action='store_true')
-    parser.add_argument('--browser')
-    args=parser.parse_args()
-    file=build()
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description='生成交互式 HTML 报告及 A4 PDF 打印版')
+    parser.add_argument('--html-only', action='store_true', help='仅生成 HTML，不调用浏览器打印 PDF')
+    parser.add_argument('--browser', help='指定 Edge/Chrome/Chromium 可执行文件路径')
+    args = parser.parse_args(argv)
+    file = build()
     if not args.html_only:
-        print_pdf(file,args.browser)
+        print_pdf(file, args.browser)
     print(file)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
 
