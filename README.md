@@ -2,7 +2,7 @@
 
 每月拿出 2000 元付房租，在浦东实习，自己租一居和找室友平摊两居，各有多少选择？在这批 2026 年 6 月的挂牌里，926 条一居中只有 3 条月租不超过 2000 元。336 条两居中有 205 条月租不超过 4000 元，两人平摊后，每人都能控制在 2000 元以内。这里按整套挂牌价算账，水电另计。
 
-[阅读项目报告（PDF）](report/项目报告.pdf) · [下载离线报告与预算工具（HTML）](report/研究报告与预算工具.html)
+[阅读项目报告（PDF）](report/项目报告.pdf) · [阅读 LaTeX 排版报告（PDF）](report/latex/项目报告.pdf)（[源码](report/latex/项目报告.tex)） · [下载离线报告与预算工具（HTML）](report/研究报告与预算工具.html)
 
 把 HTML 文件下载到本地，用浏览器打开，点“查看房源与预算”。可以按板块、户型和预算查当时的挂牌，也可以输入一套房的条件估算月租，再按自己和室友约定的比例计算每月支出、押金和首月要准备的钱。
 
@@ -48,7 +48,7 @@
 | 清洗、分组与模型训练 | [清洗代码](code/prepare.py) · [训练代码](code/train.py) |
 | 模型选择、系数与阈值 | [验证集结果](models/selection.json) · [最终模型](models/model.json) · [基础与 L2 对照模型](models/comparisons.json) |
 | 估价与预算计算 | [Python 估价入口](code/common.py) · [网页预算计算](code/application.js) |
-| 测试误差、图表和报告 | [逐条测试结果](report/tables/test_predictions.csv) · [评价指标](report/tables/evaluation.json) · [图表](report/figures) · [报告生成代码](code/build_report.py) |
+| 测试误差、图表和报告 | [逐条测试结果](report/tables/test_predictions.csv) · [评价指标](report/tables/evaluation.json) · [图表](report/figures) · [报告生成代码](code/build_report.py) · [LaTeX 报告源码与 PDF](report/latex) |
 
 ## 在本机复现
 
