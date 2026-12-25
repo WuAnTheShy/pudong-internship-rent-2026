@@ -1,8 +1,12 @@
 """Independent checks of the source, split, held-out metrics and public inference."""
-import csv
+from __future__ import annotations
+
 import hashlib
 import json
-from pathlib import Path
+import math
+import shutil
+import subprocess
+import sys
 import unittest
 
 import numpy as np
@@ -10,8 +14,9 @@ import pandas as pd
 from pypdf import PdfReader
 from scipy.special import expit
 from sklearn.metrics import confusion_matrix, roc_auc_score
-from common import ROOT, FULL, budget, estimate, vector
-from prepare import RAW, SHA256
+
+from common import FULL, ROOT, budget, estimate, vector
+from prepare import RAW, SHA256, grouped, iqr_bounds, key
 
 REPORT = ROOT/'report'
 DATA = pd.read_csv(ROOT/'data/processed/listings.csv')
@@ -53,8 +58,8 @@ class ProjectChecks(unittest.TestCase):
         self.assertTrue((TEST.high==(TEST.rent>=MODEL['threshold'])).all())
 
     def test_predictions_and_metrics(self):
-        for key,col,log in [('ols','pred',False),('logit','prob',True)]:
-            m = MODEL[key]
+        for model_key, col, log in [('ols', 'pred', False), ('logit', 'prob', True)]:
+            m = MODEL[model_key]
             x = np.array([vector(r,m['fields']) for r in TEST.to_dict('records')])
             v = x @ m['coef']
             np.testing.assert_allclose(TEST[col],expit(v) if log else v,atol=1e-9)
@@ -143,6 +148,118 @@ class ProjectChecks(unittest.TestCase):
         self.assertIn('L2',pdf.pages[4].extract_text())
         for i,page in enumerate(pdf.pages,1):
             self.assertIn(f'{i} / 8',page.extract_text())
+
+    def test_input_validation_edge_cases(self):
+        base = {
+            'market': '川沙', 'rooms': 2, 'area_m2': 65, 'floor_band': '中层',
+            'elevator': 1, 'metro': 1, 'south': 1,
+        }
+        invalid_rows = [
+            {**base, 'market': '花木'},
+            {**base, 'rooms': 3},
+            {**base, 'rooms': True},
+            {**base, 'floor_band': '顶层'},
+            {**base, 'area_m2': math.nan},
+            {**base, 'area_m2': math.inf},
+            {**base, 'area_m2': 5.0},
+            {**base, 'area_m2': 500.0},
+            {**base, 'elevator': 2},
+            {**base, 'metro': True},
+            {**base, 'south': -1},
+            {k: v for k, v in base.items() if k != 'area_m2'},
+        ]
+        for row in invalid_rows:
+            with self.assertRaises(ValueError):
+                estimate(MODEL, row)
+        with self.assertRaises(ValueError):
+            estimate({}, base)
+
+        invalid_budgets = [
+            (-100, 0.5, 3, 0, 1),
+            (4000, 0.0, 3, 0, 1),
+            (4000, 1.2, 3, 0, 1),
+            (4000, 0.5, 0, 0, 1),
+            (4000, 0.5, 2.5, 0, 1),
+            (4000, 0.5, 3, -10, 1),
+            (4000, 0.5, 3, 0, -1),
+            (math.nan, 0.5, 3, 0, 1),
+            (True, 0.5, 3, 0, 1),
+            (4000, 0.5, True, 0, 1),
+        ]
+        for args in invalid_budgets:
+            with self.assertRaises(ValueError):
+                budget(*args)
+
+    def test_grouping_and_normalization(self):
+        self.assertEqual(key(' ＡＢＣ　小区 1期 '), 'abc小区1期')
+        self.assertEqual(key(None), '')
+        self.assertEqual(key(float('nan')), '')
+        rows = [
+            {'community': '甲小区', 'address': '一号路1号'},
+            {'community': '乙小区', 'address': '一号路1号'},
+            {'community': '乙小区', 'address': '二号路2号'},
+            {'community': '暂无', 'address': '-'},
+            {'community': '未知', 'address': ''},
+        ]
+        groups = grouped(rows)
+        self.assertEqual(groups[0], groups[1])
+        self.assertEqual(groups[1], groups[2])
+        self.assertNotEqual(groups[3], groups[4])
+        with self.assertRaises(ValueError):
+            iqr_bounds(pd.Series([], dtype=float))
+
+    def test_cli_and_js_parity(self):
+        proc = subprocess.run(
+            [
+                sys.executable, str(ROOT / 'code/common.py'),
+                '--market', '川沙', '--rooms', '2', '--area', '65',
+                '--floor', '中层', '--south', '1', '--elevator', '1', '--metro', '1',
+            ],
+            capture_output=True, text=True, encoding='utf-8', check=True,
+        )
+        cli_out = json.loads(proc.stdout)
+        self.assertEqual(round(cli_out['estimated_monthly_rent']), 3659)
+        self.assertFalse(cli_out['predicted_high'])
+
+        bad_proc = subprocess.run(
+            [sys.executable, str(ROOT / 'code/common.py'), '--area', '9999'],
+            capture_output=True, text=True, encoding='utf-8', check=False,
+        )
+        self.assertNotEqual(bad_proc.returncode, 0)
+
+        node = shutil.which('node')
+        if node:
+            script = (
+                "const fs = require('fs');"
+                "const { evaluateApartment, expenses } = require('./code/application.js');"
+                "const model = JSON.parse(fs.readFileSync('./models/model.json', 'utf8'));"
+                "const row = {market:'川沙',rooms:2,area_m2:65,floor_band:'中层',elevator:1,metro:1,south:1};"
+                "const est = evaluateApartment(model, row);"
+                "const exp = expenses(4000, 0.5, 3, 200, 1);"
+                "let badThrown = 0;"
+                "for (const fn of ["
+                "  () => evaluateApartment(model, {...row, elevator: true}),"
+                "  () => evaluateApartment(model, {...row, area_m2: 999}),"
+                "  () => expenses(-1, 0.5, 3, 0, 1),"
+                "  () => expenses(4000, 0.5, 2.5, 0, 1),"
+                "]) { try { fn(); } catch { badThrown++; } }"
+                "console.log(JSON.stringify({est, exp, badThrown}));"
+            )
+            js_proc = subprocess.run(
+                [node, '-e', script], cwd=ROOT,
+                capture_output=True, text=True, encoding='utf-8', check=True,
+            )
+            js_out = json.loads(js_proc.stdout)
+            py_est = estimate(MODEL, {'market': '川沙', 'rooms': 2, 'area_m2': 65,
+                                      'floor_band': '中层', 'elevator': 1, 'metro': 1, 'south': 1})
+            py_exp = budget(4000, 0.5, 3, 200, 1)
+            self.assertAlmostEqual(js_out['est']['rent'], py_est['estimated_monthly_rent'], places=9)
+            self.assertAlmostEqual(js_out['est']['prob'], py_est['probability'], places=12)
+            self.assertEqual(js_out['est']['high'], py_est['predicted_high'])
+            self.assertAlmostEqual(js_out['exp']['monthly'], py_exp['monthly_cost'], places=9)
+            self.assertAlmostEqual(js_out['exp']['period'], py_exp['period_cost'], places=9)
+            self.assertAlmostEqual(js_out['exp']['initial'], py_exp['first_month_cash'], places=9)
+            self.assertEqual(js_out['badThrown'], 4)
 
 
 if __name__ == '__main__':
