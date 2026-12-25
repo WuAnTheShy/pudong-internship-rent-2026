@@ -15,6 +15,13 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     page.on("pageerror",error=>failed.push(error.message));
     await page.route(/^https?:/,route=>{network.push(route.request().url());return route.abort()});
     await page.goto(pathToFileURL(path.join(root,"report","研究报告与预算工具.html")).href);
+    for (const id of [2,3,4,5,6]) {
+      assert.equal(await page.locator('a[href="#study-' + id + '"]').count(),1);
+      assert.equal(await page.locator('#study-' + id).count(),1);
+    }
+    assert.match(await page.locator("#study-2").innerText(),/38 条超过上界/);
+    assert.match(await page.locator("#study-3").innerText(),/0\.382/);
+    assert.match(await page.locator("#study-7").innerText(),/51 条整套/);
     await page.getByRole("link",{name:"查看房源与预算"}).click();
     const cap = page.locator("#cap");
     const pagePicker = page.getByRole("combobox", {name:"选择页码"});
@@ -30,6 +37,9 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     assert.equal(await pagePicker.inputValue(), "1");
 
     const payload = JSON.parse(await page.locator("#payload").textContent());
+    assert.deepEqual(payload.model, model);
+    assert.equal(model.logit.penalty, "none");
+    assert.match(await page.locator("#study-5").innerText(),/普通逻辑回归/);
     const expectedRows = payload.rows.map(([market, rooms, area, rent, community]) =>
       [community, market, rooms + "室1厅", String(area), rent.toLocaleString("zh-CN")]);
     const displayedRows = [];
@@ -42,9 +52,13 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     }
     assert.deepEqual(displayedRows, expectedRows);
     assert.equal(await next.isDisabled(), true);
+    await page.locator("#layout").selectOption("1");
+    await cap.fill("2000");
+    assert.equal(await listings.count(), 3);
+    assert.match(await page.locator("#filterResult").innerText(),/3 条/);
     await page.locator("#layout").selectOption("2");
-    assert.equal(await pagePicker.inputValue(), "1");
     await cap.fill("4000");
+    assert.equal(await pagePicker.inputValue(), "1");
     assert.match(await page.locator("#filterResult").innerText(),/205 条/);
     await pagePicker.selectOption("18");
     assert.equal(await listings.count(), 1);
@@ -63,8 +77,11 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     assert.equal(Math.round(ref.rent),3659);
     await page.getByRole("button",{name:"估算月租并计算预算"}).click();
     assert.match(await page.locator("#estimate").innerText(),/3,659 元/);
-    assert.match(await page.locator("#estimate").innerText(),/26\.7%。按 35% 的提醒门槛，未触发高报价提醒/);
+    assert.match(await page.locator("#estimate").innerText(),/普通逻辑回归.*25\.4%。按 35% 的提醒门槛，未触发高报价提醒/);
     assert.equal(await page.locator("#costRent").inputValue(),"3659");
+    await page.locator("#areaMarket").selectOption("张江");
+    await page.getByRole("button",{name:"估算月租并计算预算"}).click();
+    assert.match(await page.locator("#estimate").innerText(),/62\.1%。按 35% 的提醒门槛，提示可能为高报价/);
     await page.locator("#costRent").fill("4000");
     assert.match(await page.locator("#expense").innerText(),/2,200 元.*6,600 元.*4,200 元/);
     await page.locator("#fraction").fill("100");

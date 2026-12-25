@@ -34,9 +34,19 @@ def draw(d, test):
     axes[0].legend(frameon=False,fontsize=8)
     order=d[d.market.isin(AREAS)].groupby('market').rent.median().sort_values().index
     axes[1].boxplot([d.loc[d.market==k,'rent'] for k in order],tick_labels=list(order),
-                    medianprops={'color':OCHRE,'linewidth':2},showfliers=False)
+                    medianprops={'color':OCHRE,'linewidth':2},
+                    flierprops={'markersize':3, 'markeredgecolor':TEAL, 'alpha':.5})
     axes[1].set(title='九个主要挂牌板块',ylabel='整套挂牌月租（元）')
     finish(fig,'market')
+
+    fig,axes=plt.subplots(1,2,figsize=(9,2.65),sharex=True,sharey=True)
+    for ax,rooms,color in zip(axes,[1,2],[TEAL,OCHRE]):
+        part=d[d.rooms==rooms]
+        ax.scatter(part.area_m2,part.rent,s=11,color=color,alpha=.40,edgecolors='none')
+        ax.set(xlabel='整套面积（平方米）',
+               title=f'{rooms}室1厅（{len(part)} 条）   r = {part.area_m2.corr(part.rent):.3f}')
+    axes[0].set_ylabel('整套挂牌月租（元）')
+    finish(fig,'area')
 
     fig,axes=plt.subplots(1,2,figsize=(9,3))
     axes[0].scatter(test.rent,test.pred,s=13,color=TEAL,alpha=.48)
@@ -55,8 +65,8 @@ def draw(d, test):
     fpr,tpr,_=roc_curve(test.high,test.prob)
     axes[0].plot(fpr,tpr,color=TEAL,lw=2)
     axes[0].plot([0,1],[0,1],'--',color='#859297')
-    for column, label, marker, color in [('pred_high_original','原门槛','o',OCHRE),
-                                         ('pred_high','现用门槛','s',TEAL)]:
+    for column, label, marker, color in [('pred_high_original','F1 优先 15%','o',OCHRE),
+                                         ('pred_high','现用 35%','s',TEAL)]:
         false_alarm = test.loc[test.high == 0, column].mean()
         recall = test.loc[test.high == 1, column].mean()
         axes[0].scatter(false_alarm, recall, label=label, marker=marker, color=color, zorder=3)

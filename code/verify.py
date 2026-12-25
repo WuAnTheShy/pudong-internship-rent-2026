@@ -10,7 +10,7 @@ import pandas as pd
 from pypdf import PdfReader
 from scipy.special import expit
 from sklearn.metrics import confusion_matrix, roc_auc_score
-from common import ROOT, budget, estimate, vector
+from common import ROOT, FULL, budget, estimate, vector
 from prepare import RAW, SHA256
 
 REPORT = ROOT/'report'
@@ -36,6 +36,10 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(DATA.query('core==0').market.value_counts().to_dict(),{'花木':2,'王港':1})
         self.assertEqual(int((DATA.floor_band=='未标').sum()),138)
         self.assertEqual(int(DATA.floors_total.isna().sum()),2)
+        self.assertTrue(DATA.area_flag.equals(~DATA.area_m2.between(15.6,86.0)))
+        self.assertEqual(int(DATA.area_flag.sum()),38)
+        self.assertFalse(DATA.rent_flag.any())
+        self.assertEqual(int(((DATA.rooms==2)&(DATA.rent==4000)).sum()),51)
         for name in ['south','metro','elevator']:
             self.assertTrue(set(DATA[name]) <= {0,1})
 
@@ -60,6 +64,35 @@ class ProjectChecks(unittest.TestCase):
         self.assertAlmostEqual(roc_auc_score(TEST.high,TEST.prob),c['auc'])
         self.assertEqual(confusion_matrix(TEST.high,TEST.prob>=MODEL['cutoff']).tolist(),c['cm'])
         self.assertAlmostEqual(((TEST.high-TEST.prob)**2).mean(),c['brier'])
+
+    def test_ordinary_logit_and_l2_controls(self):
+        import statsmodels.api as sm
+        selection=json.loads((ROOT/'models/selection.json').read_text(encoding='utf-8'))
+        self.assertEqual(selection,RESULTS['selection'])
+        primary=MODEL['logit']
+        self.assertEqual(primary['name'],selection['classification'])
+        self.assertEqual(primary['fields'],FULL)
+        self.assertEqual((primary['penalty'],primary['strength']),('none',0))
+        # Independent, unpenalized maximum-likelihood fit on the development rows.
+        dev=DATA[DATA.split.isin(['训练','验证'])]
+        x=np.array([vector(row,FULL) for row in dev.to_dict('records')])
+        fit=sm.Logit((dev.rent>=MODEL['threshold']).astype(int).to_numpy(),x).fit(disp=False)
+        np.testing.assert_allclose(primary['coef'],fit.params,atol=1e-7)
+        controls=json.loads((ROOT/'models/comparisons.json').read_text(encoding='utf-8'))
+        self.assertNotIn(primary['name'],controls)
+        l2=[k for k,m in controls.items() if m['penalty']=='l2']
+        self.assertEqual(sorted(controls[k]['strength'] for k in l2),[.1,1,10])
+        best=min(l2,key=lambda k:selection['classification_validation'][k]['brier'])
+        self.assertEqual(best,selection['l2_comparator'])
+        for k,m in controls.items():
+            z=np.array([vector(row,m['fields']) for row in TEST.to_dict('records')])
+            p=expit(z @ m['coef'])
+            scores=RESULTS['classification'][k]
+            self.assertAlmostEqual(((TEST.high-p)**2).mean(),scores['brier'])
+            self.assertEqual(confusion_matrix(TEST.high,p>=MODEL['cutoff']).tolist(),scores['cm'])
+            if k==best:
+                np.testing.assert_allclose(p,TEST.prob_l2,atol=1e-9)
+                np.testing.assert_array_equal(p>=MODEL['cutoff'],TEST.pred_high_l2)
 
     def test_alert_thresholds(self):
         selection = RESULTS['selection']
@@ -105,9 +138,11 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(parser.value['model'],MODEL)
         self.assertEqual(len(parser.value['rows']),len(DATA))
         pdf=PdfReader(REPORT/'项目报告.pdf')
-        self.assertEqual(len(pdf.pages),7)
+        self.assertEqual(len(pdf.pages),8)
+        self.assertIn('普通逻辑回归',pdf.pages[4].extract_text())
+        self.assertIn('L2',pdf.pages[4].extract_text())
         for i,page in enumerate(pdf.pages,1):
-            self.assertIn(f'{i} / 7',page.extract_text())
+            self.assertIn(f'{i} / 8',page.extract_text())
 
 
 if __name__ == '__main__':

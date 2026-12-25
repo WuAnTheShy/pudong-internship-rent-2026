@@ -13,6 +13,13 @@ def key(text):
     return re.sub(r'\s+', '', unicodedata.normalize('NFKC', str(text))).lower()
 
 
+def iqr_bounds(series):
+    """Compute descriptive boxplot fences. No records are trimmed or used as features."""
+    q1, q3 = series.quantile([0.25, 0.75])
+    distance = 1.5 * (q3 - q1)
+    return q1 - distance, q3 + distance
+
+
 def grouped(rows):
     # Same normalized community OR street address connects advertisements.
     parents = list(range(len(rows)))
@@ -62,6 +69,8 @@ def prepare():
                          metro=int(any(re.search('号线|机场联络线|磁悬浮', tag) for tag in tags)),
                          core=int(market in AREAS), corrected_name=int('7日内实拍验真' in r.community)))
     df = pd.DataFrame(rows)
+    df['area_flag'] = ~df.area_m2.between(*iqr_bounds(df.area_m2))
+    df['rent_flag'] = ~df.rent.between(*iqr_bounds(df.rent))
     df['group'] = grouped(rows)
     df['same_attributes'] = df.duplicated(['group','rooms','area_m2','rent','floor_band','floors_total'],keep=False)
     return df

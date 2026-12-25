@@ -14,7 +14,8 @@ from common import ROOT, BASE, FULL, INTERACTION, vector
 from prepare import prepare
 
 REG = {'基础线性回归':BASE, '扩展线性回归':FULL, '含户型面积交互回归':FULL+[INTERACTION]}
-CLS = {'基础普通逻辑回归':(BASE, 0), '扩展普通逻辑回归':(FULL, 0),
+MAIN = '普通逻辑回归（完整变量）'
+CLS = {'基础普通逻辑回归':(BASE, 0), MAIN:(FULL, 0),
        **{f'扩展L2（强度{a:g}）':(FULL, a) for a in (0.1, 1., 10.)}}
 TABLES = ROOT / 'report/tables'
 
@@ -50,7 +51,20 @@ def fit_classifier(d, name):
         m = LogisticRegression(max_iter=3000, tol=1e-8, **param).fit(sc.transform(x[:,1:]), d.high)
         slopes = m.coef_[0] / sc.scale_
         beta = np.r_[m.intercept_[0] - sc.mean_ @ slopes, slopes]
-    return {'name':name,'fields':fields,'coef':beta.tolist()}
+    return {'name':name,'fields':fields,'coef':beta.tolist(),
+            'penalty':'l2' if alpha else 'none','strength':alpha}
+
+
+def paired_brier(val, p_main, p_other):
+    """Resample the same validation groups for both fixed predictions."""
+    y = val.high.to_numpy()
+    delta = (y-p_main)**2 - (y-p_other)**2
+    groups = pd.DataFrame({'group':val.group.to_numpy(),'diff':delta}).groupby('group')['diff']
+    totals, counts = groups.sum().to_numpy(), groups.size().to_numpy()
+    idx = np.random.default_rng(2026).integers(len(counts), size=(10000,len(counts)))
+    means = totals[idx].sum(axis=1)/counts[idx].sum(axis=1)
+    return dict(main_minus_l2=float(delta.mean()), groups=len(counts), draws=len(means),
+                conditional_interval=np.quantile(means,[.025,.975]).tolist())
 
 
 def score(model, d, logistic=False):
@@ -96,7 +110,11 @@ def train():
         cls_val[k] = {'brier':float(brier_score_loss(val.high,probabilities[k])),
                       'auc':float(roc_auc_score(val.high,probabilities[k]))}
     reg_name = min(reg_val,key=lambda k:reg_val[k]['rmse'])
-    cls_name = min(cls_val,key=lambda k:cls_val[k]['brier'])
+    # The ordinary full model is the specified primary analysis. Rank L2 variants
+    # only within the comparison experiment, never for deployment.
+    cls_name = MAIN
+    l2_name = min((k for k in CLS if CLS[k][1]),key=lambda k:cls_val[k]['brier'])
+    paired = paired_brier(val, probabilities[MAIN], probabilities[l2_name])
     # Select both operating points before refitting on the development groups.
     candidates = []
     for percent in range(10, 91, 5):
@@ -108,11 +126,15 @@ def train():
     original = max(candidates, key=lambda x: (x['f1'], -abs(x['cutoff']-.5)))
     cutoff = balanced['cutoff']
     selection = dict(regression=reg_name,classification=cls_name,cutoff=float(cutoff),threshold=threshold,
+                     classification_policy='完整变量普通逻辑回归用于提醒，L2 仅作对照，按验证集 Brier 选对照强度',
+                     l2_comparator=l2_name,paired_validation_brier=paired,
                      original_f1_cutoff=original['cutoff'], cutoff_validation=candidates,
                      regression_validation=reg_val,classification_validation=cls_val)
     save_json(ROOT/'models/selection.json',selection)
     ols = fit_ols(dev,reg_name)
-    logit = fit_classifier(dev,cls_name)
+    fitted = {k:fit_classifier(dev,k) for k in CLS}
+    logit = fitted[MAIN]
+    save_json(ROOT/'models/comparisons.json', {k:v for k,v in fitted.items() if k != MAIN})
     coverage = {f'{place}|{int(rooms)}':dict(n=len(s),min=float(s.area_m2.min()),max=float(s.area_m2.max()))
                 for (place,rooms),s in dev.groupby(['market','rooms'])}
     bundle = dict(ols=ols,logit=logit,coverage=coverage,threshold=threshold,cutoff=float(cutoff),
@@ -120,8 +142,11 @@ def train():
                   area_center_m2=50,area_unit_m2=10,market_reference='金桥',floor_reference='中层')
     save_json(ROOT/'models/model.json',bundle)
     pred = score(ols,test)
-    prob = score(logit,test,True)
-    test = test.assign(pred=pred,prob=prob,pred_high=(prob>=cutoff).astype(int),
+    test_probs = {k:score(model,test,True) for k,model in fitted.items()}
+    prob = test_probs[MAIN]
+    test = test.assign(pred=pred,prob=prob,prob_l2=test_probs[l2_name],
+                       pred_high_l2=(test_probs[l2_name]>=cutoff).astype(int),
+                       pred_high=(prob>=cutoff).astype(int),
                        pred_high_original=(prob>=original['cutoff']).astype(int),error=pred-test.rent)
     test.to_csv(TABLES/'test_predictions.csv',index=False,encoding='utf-8-sig')
     layout_base = test.rooms.map(dev.groupby('rooms').rent.median())
@@ -129,8 +154,7 @@ def train():
                   '开发集分户型中位数':reg_metrics(test.rent,layout_base),
                   **{k:reg_metrics(test.rent,score(fit_ols(dev,k),test)) for k in REG}}
     classification = {'开发集正例率':class_metrics(test.high,np.full(len(test),dev.high.mean()),cutoff),
-                      **{k:class_metrics(test.high,score(fit_classifier(dev,k),test,True),cutoff)
-                         for k in dict.fromkeys(['基础普通逻辑回归','扩展普通逻辑回归',cls_name])}}
+                      **{k:class_metrics(test.high,p,cutoff) for k,p in test_probs.items()}}
     grouped_indices = list(test.groupby('group').indices.values())
     rng = np.random.default_rng(2026)
     errors,aucs = [],[]

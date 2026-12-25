@@ -12,3 +12,5 @@
 }
 .pagination label, .pagination select { display: inline-block; width: auto; }
 .pagination button:disabled { background: #dbe3e1; color: #516461; cursor: default; }
+.study-links { display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; margin:20px 0; }
+@media print { .study-links { display:none; } }
