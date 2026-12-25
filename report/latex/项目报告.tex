@@ -1,8 +1,17 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
-\documentclass[zihao=5, a4paper]{ctexart}
+\documentclass[zihao=-4, a4paper]{ctexart}
 
-\usepackage[top=2.4cm, bottom=2.2cm, left=2.2cm, right=2.2cm, headheight=22pt]{geometry}
+% ==================== 宏包引入 ====================
+\usepackage[
+  top=2.6cm,
+  bottom=2.5cm,
+  left=2.6cm,
+  right=2.6cm,
+  headheight=24pt,
+  headsep=14pt,
+  footskip=24pt
+]{geometry}
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -12,6 +21,8 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, shapes.geometric}
 \usepackage[
   colorlinks=true,
   linkcolor=tealmain,
@@ -22,92 +33,173 @@
   pdftitle={上海浦东实习租房报价分析与高租金房源识别},
   pdfauthor={统计分析与建模期末项目}
 ]{hyperref}
+\urlstyle{same}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\UrlOrds\do\/\do-\do_\do.\do:}
+\makeatother
 
+% ==================== 配色方案 ====================
 \definecolor{tealmain}{HTML}{146769}
-\definecolor{tealdark}{HTML}{125C5E}
+\definecolor{tealdark}{HTML}{0E4B4D}
+\definecolor{teallight}{HTML}{E6F0EE}
 \definecolor{ochre}{HTML}{B66B28}
-\definecolor{mintbg}{HTML}{EEF5F2}
-\definecolor{notebg}{HTML}{FCF7ED}
-\definecolor{muted}{HTML}{506466}
-\definecolor{rulegray}{HTML}{D1DDDD}
+\definecolor{ochrelight}{HTML}{FBF5EC}
+\definecolor{ink}{HTML}{1F2D30}
+\definecolor{muted}{HTML}{556668}
+\definecolor{rulegray}{HTML}{CFDADB}
 
-\ctexset{
-  section = {
-    format = \Large\bfseries\color{tealmain},
-    beforeskip = 14pt plus 4pt minus 2pt,
-    afterskip = 6pt plus 2pt,
-  },
-  subsection = {
-    format = \large\bfseries\color{tealdark},
-    beforeskip = 10pt plus 3pt minus 1pt,
-    afterskip = 4pt plus 1pt,
-  }
-}
+% ==================== 字体与行距 ====================
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setCJKmainfont[BoldFont=SimHei, ItalicFont=KaiTi]{SimSun}
+\setCJKsansfont[AutoFakeBold=2.2]{SimHei}
+
+\color{ink}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{4pt}
+\linespread{1.35}
+\renewcommand{\arraystretch}{1.28}
+
+% ==================== 图表与公式按节编号 ====================
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
 
 \captionsetup{
   font={small, color=muted},
   labelfont={bf, color=tealmain},
-  skip=6pt
+  labelsep=quad,
+  skip=7pt
 }
 
+% ==================== 章节标题样式 ====================
+\DeclareRobustCommand{\sectionbadge}[1]{%
+  \colorbox{tealmain}{\color{white}\sffamily\bfseries\normalsize\hspace{3pt}#1\hspace{3pt}}\hspace{0.55em}%
+}
+
+\ctexset{
+  section = {
+    number = \ifnum\value{section}<10 0\fi\arabic{section},
+    format = \Large\sffamily\bfseries\color{tealdark},
+    nameformat = \sectionbadge,
+    aftername = {},
+    aftertitle = {\par\vspace{-3pt}\noindent{\color{rulegray}\rule{\linewidth}{0.7pt}}},
+    beforeskip = 20pt plus 5pt minus 2pt,
+    afterskip = 10pt plus 3pt,
+  },
+  subsection = {
+    format = \large\sffamily\bfseries\color{tealmain},
+    beforeskip = 13pt plus 3pt minus 1pt,
+    afterskip = 5pt plus 2pt,
+  },
+  contentsname = {目\quad 录},
+}
+
+% ==================== 页眉与页脚 ====================
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{muted}统计分析与建模 \quad/\quad 上海浦东整租研究}
-\fancyhead[R]{\small\color{muted}2026 年 6 月挂牌快照}
-\fancyfoot[L]{\small\color{muted}整套月租（人民币元）}
-\fancyfoot[R]{\small\color{muted}第 \thepage\ 页}
-\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\hspace{0.5em}#1}{}}
+\fancyhead[L]{\footnotesize\color{muted}上海浦东实习租房报价分析与高租金房源识别}
+\fancyhead[R]{\footnotesize\color{muted}\nouppercase{\leftmark}}
+\fancyfoot[L]{\footnotesize\color{muted}统计分析与建模\ ·\ 2026 年期末研究报告}
+\fancyfoot[R]{\footnotesize\color{muted}第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\footrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
 \renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \footrulewidth\hfill}}
 
-\setlength{\parindent}{2em}
-\setlength{\parskip}{3pt}
-\linespread{1.22}
-
-\newcommand{\metriccard}[2]{%
-  \colorbox{mintbg}{%
-    \begin{minipage}[t][1.35cm][c]{0.295\textwidth}
-      \centering
-      {\Large\bfseries\color{tealdark} #1}\\[3pt]
-      {\footnotesize\color{muted} #2}
-    \end{minipage}%
-  }%
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\footnotesize\color{muted}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
 }
 
+% ==================== 自定义专业组件 ====================
+% 封面 KPI 指标卡
+\newcommand{\coverkpi}[2]{%
+  \begin{tikzpicture}
+    \node[
+      draw=rulegray,
+      line width=0.6pt,
+      fill=teallight,
+      rounded corners=3pt,
+      minimum width=4.75cm,
+      minimum height=1.75cm,
+      align=center,
+      inner sep=8pt
+    ] (card) {%
+      {\Large\sffamily\bfseries\color{tealdark} #1}\\[4pt]
+      {\footnotesize\color{muted} #2}%
+    };
+    \fill[tealmain, rounded corners=1pt]
+      ($(card.north west)+(0pt,0pt)$) rectangle ($(card.north east)+(0pt,-2.5pt)$);
+  \end{tikzpicture}%
+}
+
+% 正文重点提示框（青色 / 琥珀色）
+\newcommand{\calloutbox}[3][tealmain]{%
+  \par\vspace{6pt}\noindent
+  \begin{tikzpicture}
+    \node[
+      fill=#1!8,
+      rounded corners=2.5pt,
+      inner xsep=13pt,
+      inner ysep=9pt,
+      text width=\dimexpr\linewidth-28pt\relax,
+      align=left
+    ] (box) {%
+      {\small\sffamily\bfseries\color{#1} #2}\\[3pt]
+      {\small\color{ink} #3}%
+    };
+    \fill[#1]
+      ($(box.north west)$) rectangle ($(box.south west)+(3pt,0pt)$);
+  \end{tikzpicture}
+  \par\vspace{6pt}%
+}
+
+% ==================== 正文开始 ====================
 \begin{document}
 
-% ==================== 标题页头 ====================
+% -------------------- 首页专业报告报头（无独立封面、无目录） --------------------
 \thispagestyle{plain}
-\noindent{\color{tealmain}\rule{\linewidth}{2.2pt}}\\[10pt]
-{\small\color{muted} 统计分析与建模 \quad/\quad 2026 年期末项目}\\[6pt]
-{\LARGE\bfseries\color{tealdark} 上海浦东实习租房报价分析与高租金房源识别}\\[5pt]
-{\large\color{muted} 基于一居、两居整租挂牌数据的回归估价、分类提醒与预算测算}\\[8pt]
-{\color{rulegray}\rule{\linewidth}{0.6pt}}\\[10pt]
-
 \noindent
-\metriccard{1,262 条}{浦东一居、两居整租挂牌}
-\hfill
-\metriccard{3,600 元/月}{样本整套月租中位数}
-\hfill
-\metriccard{475 元/月}{独立测试集平均估价误差（MAE）}
+\begin{tikzpicture}
+  \fill[tealmain] (0, 0) rectangle (\linewidth, 2.4pt);
+  \fill[ochre] (0, 0) rectangle (2.6cm, 2.4pt);
+\end{tikzpicture}
 
-\vspace{10pt}
+\vspace{6pt}
+\noindent{\small\sffamily\bfseries\color{tealmain} 统计分析与建模 \quad\textbar\quad 2026 年期末研究报告}
+\hfill{\small\color{muted} 2026 年 6 月挂牌快照}
 
-\noindent\colorbox{mintbg}{%
-  \begin{minipage}{\dimexpr\linewidth-2\fboxsep}
-    \vspace{4pt}
-    {\bfseries\color{tealmain} 研究摘要}\\[3pt]
-    \small
-    针对在浦东实习三个月、每人每月 2,000 元房租预算的实际决策场景，本文基于 2026 年 6 月公开整理的 1,262 条浦东一室一厅与两室一厅整租挂牌数据，按小区或地址连通分组构建训练、验证与独立测试集，分别采用多元线性回归估计整套月租，采用完整变量普通逻辑回归预测月租达到 4,000 元（训练集第 75 百分位）的概率，并结合个人分摊比例给出预算测算框架。在来自 67 个未见小区或地址组的 266 条测试挂牌上，扩展线性回归的平均绝对误差（MAE）为 474.7 元/月（$R^2=0.339$）；普通逻辑回归的测试 AUC 为 0.8237，按验证集均衡原则选定的 35\% 提醒门槛可识别 106 条高报价中的 78 条（精确率 70.9\%、召回率 73.6\%、F1 = 0.722），较 F1 优先的 15\% 门槛减少 86 次误报。
-    \vspace{4pt}
-  \end{minipage}%
-}
+\vspace{6pt}
+\noindent{\fontsize{19}{26}\selectfont\sffamily\bfseries\color{tealdark} 上海浦东实习租房报价分析与高租金房源识别}
+
+\vspace{3pt}
+\noindent{\normalsize\color{muted} 基于一居、两居整租挂牌数据的回归估价、分类提醒与预算测算}
 
 \vspace{8pt}
-\noindent{\small\color{muted}%
-  \textbf{项目仓库：}\url{https://github.com/WuAnTheShy/pudong-internship-rent-2026}\quad
-  \textbf{原始数据（固定版本）：}\href{https://github.com/yuancaoyaoHW/China-rent-skills/blob/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1/anjuke_candidates_clean.csv}{China-rent-skills CSV（提交 9e2fd77）}%
+\noindent{\color{rulegray}\rule{\linewidth}{0.6pt}}
+\vspace{8pt}
+
+\noindent
+\coverkpi{1,262 条}{浦东一居、两居整租挂牌}
+\hfill
+\coverkpi{3,600 元/月}{样本整套月租中位数}
+\hfill
+\coverkpi{475 元/月}{独立测试平均估价误差}
+
+\vspace{8pt}
+
+\calloutbox[tealmain]{核心研究问题与结论概览}{%
+  针对在浦东实习三个月、每人每月 2,000 元房租预算的实际决策场景，本文基于 2026 年 6 月的 1,262 条安居客整租挂牌数据，按小区或地址连通分组评估多元线性回归与完整变量普通逻辑回归在未见小区上的泛化表现。在 266 条独立测试挂牌上，扩展线性回归的平均绝对误差（MAE）为 474.7 元/月（$R^2=0.339$）；普通逻辑回归识别高报价（$\ge 4,000$ 元/月）的测试 AUC 为 0.8237，按 35\% 均衡门槛提醒可命中 106 条高报价中的 78 条（精确率 70.9\%、召回率 73.6\%、F1 = 0.722），较 15\% 门槛减少 86 次误报。%
+}
+
+\vspace{2pt}
+\noindent{\footnotesize\color{muted}%
+  \textbf{项目仓库：}\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026}{github.com/WuAnTheShy/pudong-internship-rent-2026}\quad\textbar\quad
+  \textbf{原始数据：}\href{https://github.com/yuancaoyaoHW/China-rent-skills/blob/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1/anjuke_candidates_clean.csv}{China-rent-skills（固定版本 9e2fd77）}%
 }
 
 % ==================== 第一节 ====================
@@ -115,14 +207,14 @@
 
 在浦东实习三个月、每人每月可支配房租预算为 2,000 元的前提下，租客面临的核心选择是：独居一室一厅，还是与室友合租平摊两室一厅？在这批 2026 年 6 月的挂牌快照中，926 条一居挂牌的月租中位数为 3,500 元，其中月租不超过 2,000 元的仅有 3 条；336 条两居挂牌的月租中位数为 4,000 元，其中不超过 4,000 元的共有 205 条——两人均摊后，每人月租均可控制在 2,000 元以内（按整套挂牌价计算，水电与附加费另计）。
 
-为了在看房与比价阶段根据房源的客观条件快速判断价格合理性与个人支出负担，本研究围绕三个问题展开：
+为了在看房与比价阶段根据房源的客观条件快速判断价格合理性与个人支出负担，本研究围绕以下三个核心问题展开：
 \begin{enumerate}
   \item 如何利用面积、户型、实际板块、楼层段与房源标签估算整套月租，并评估模型迁移到未见小区时的误差水平？
   \item 如何以普通逻辑回归识别可能达到高报价门槛（4,000 元/月）的房源，并在验证集上权衡误报与漏报成本以确定提醒阈值？
   \item 如何将模型估价或实际挂牌价接入个人预算计算，明确该批数据的统计适用边界？
 \end{enumerate}
 
-原始数据取自 yuancaoyaoHW 公开整理的安居客挂牌数据集（\texttt{anjuke\_candidates\_clean.csv}，SHA-256 校验值前 16 位为 \texttt{fd19b2668b7514e7}），共 1,262 条、17 列，全部为上海浦东一室一厅或两室一厅整租，月报价介于 1,750 至 4,500 元/月之间。由于上游采集时已按户型、区域与价档筛选，且挂牌文本仅反映房东或中介的要价，最终签约租金、实际入住人数与短租可行性均无法由数据直接确定。
+原始数据取自 yuancaoyaoHW 公开整理的安居客挂牌数据集（\nolinkurl{anjuke_candidates_clean.csv}，SHA-256 校验值前 16 位为 \texttt{fd19b2668b7514e7}），共 1,262 条、17 列，全部为上海浦东一室一厅或两室一厅整租，月报价介于 1,750 至 4,500 元/月之间。由于上游采集时已按户型、区域与价档筛选，且挂牌文本仅反映房东或中介的要价，最终签约租金、实际入住人数与短租可行性均无法由数据直接确定。
 
 % ==================== 第二节 ====================
 \section{数据清洗、分组策略与标签定义}
@@ -134,7 +226,7 @@
   \caption{原始数据核查结果与预处理口径}
   \label{tab:cleaning}
   \small
-  \begin{tabularx}{\textwidth}{>{\bfseries}l X}
+  \begin{tabularx}{\textwidth}{>{\sffamily\bfseries\color{tealdark}}l X}
     \toprule
     核查维度 & 核查结果与处理方式 \\
     \midrule
@@ -163,7 +255,7 @@
     验证集（Validation） & 229 & 67 & 43.2\% \\
     独立测试集（Test） & 266 & 67 & 39.8\% \\
     \midrule
-    建模核心样本合计 & 1,259 & 334 & 37.2\% \\
+    \textbf{建模核心样本合计} & \textbf{1,259} & \textbf{334} & \textbf{37.2\%} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -176,7 +268,7 @@
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.96\textwidth]{../figures/market.png}
-  \caption{左图为各户型内部的整套月租分布，右图为九个主要挂牌板块的月租中位数与四分位区间。}
+  \caption{各户型内部的整套月租分布（左）及九个主要挂牌板块的月租中位数与四分位区间（右）。}
   \label{fig:market}
 \end{figure}
 
@@ -185,7 +277,7 @@
   \caption{浦东各实际挂牌板块的样本量与整套月租中位数（按条数降序）}
   \label{tab:markets}
   \small
-  \begin{tabular}{lrr@{\hspace{2.2em}}lrr}
+  \begin{tabular}{lrr@{\hspace{2.6em}}lrr}
     \toprule
     实际板块 & 条数 & 月租中位数（元） & 实际板块 & 条数 & 月租中位数（元） \\
     \midrule
@@ -194,7 +286,7 @@
     曹路 & 178 & 3,800 & 唐镇 & 53 & 4,000 \\
     周浦 & 177 & 3,500 & 花木（仅描述） & 2 & 3,650 \\
     康桥 & 138 & 3,800 & 王港（仅描述） & 1 & 4,200 \\
-    北蔡 & 124 & 4,000 & 合计 & 1,262 & 3,600 \\
+    北蔡 & 124 & 4,000 & \textbf{全样本合计} & \textbf{1,262} & \textbf{3,600} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -227,7 +319,8 @@
   \centering
   \caption{整套月租回归方案在验证集与独立测试集上的表现对比}
   \label{tab:reg}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
   \begin{tabular}{lrrrr}
     \toprule
     预测方案 & 验证 RMSE（元） & 测试 MAE（元） & 测试 RMSE（元） & 测试 $R^2$ \\
@@ -284,7 +377,8 @@
   \centering
   \caption{同一完整变量普通逻辑回归在不同提醒门槛下的测试集分类表现（$n=266$，高报价 106 条）}
   \label{tab:cutoff}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{5.5pt}
   \begin{tabular}{lrrrrrrr}
     \toprule
     提醒方案 & 门槛 & 精确率 & 召回率 & F1 & 命中（TP） & 误报（FP） & 漏报（FN） \\
@@ -330,7 +424,9 @@
 
 值得注意的是，“电梯标签”呈现负向关联，“轨交标签”的 95\% 置信区间跨过零。这反映的是预算截断抽样下的样本组合效应与平台发布习惯（如部分老旧高价小户型未补全标签、高价电梯房超出 4,500 元上限被截断），因此相关系数仅描述当前挂牌样本的条件关联，绝不可解释为“安装电梯导致租金下降”的因果效应。在普通逻辑回归中，“两室”对应的回归系数为 $0.550$，优势比（Odds Ratio）为 $\exp(0.550) \approx 1.73$，即其余条件相同时，两居达到高报价的优势是一居的 1.73 倍。
 
-为量化测试小区抽样构成带来的不确定性，我们固定已拟合模型，对 67 个测试组进行 500 次有放回组重抽样（Group Bootstrap）：测试集 MAE 的 95\% 百分位区间为 \textbf{411—537 元/月}，测试集 AUC 的 95\% 区间为 \textbf{0.733—0.899}。此外，扩展回归在验证集上的 $R^2$ 仅为 0.006，与测试集（0.339）存在明显差异，说明单次分组划分对板块结构波动较为敏感；若要进一步评估模型稳健性，未来应采用多折分组交叉验证并在跨月新数据上检验。
+\calloutbox[ochre]{不确定性与泛化稳定性提示}{%
+  固定已拟合模型，对 67 个测试组进行 500 次有放回组重抽样（Group Bootstrap）：测试集 MAE 的 95\% 百分位区间为 \textbf{411—537 元/月}，测试集 AUC 的 95\% 区间为 \textbf{0.733—0.899}。此外，扩展回归在验证集上的 $R^2$ 仅为 0.006，与测试集（0.339）存在明显差异，说明单次分组划分对板块结构波动较为敏感；未来应采用多折分组交叉验证并在跨月新数据上检验稳健性。%
+}
 
 % ==================== 第七节 ====================
 \section{实习预算测算与应用边界}
@@ -363,9 +459,11 @@
 \end{table}
 
 \subsection{川沙两居室三个月预算示例}
+
 以川沙板块一套 $65\text{ m}^2$、中层、广告标注有电梯、轨交与含南朝向的两室一厅为例：开发集中同板块同户型共有 42 条支持样本（面积范围 $38.9\text{--}91.0\text{ m}^2$），扩展线性回归估计整套月租约 \textbf{3,659 元/月}，普通逻辑回归预测达到 4,000 元的概率为 \textbf{25.4\%}，未触发 35\% 高报价提醒。若实际看房时的挂牌价为 4,000 元/月，两人均摊（$s=0.5$）、每人每月附加费 200 元、租期 3 个月并按押一付一计算，则个人月支出 2,200 元，三个月总支出 6,600 元，首月连同 2,000 元可退押金共需准备 \textbf{4,200 元}。
 
 \subsection{应用边界}
+
 本研究结论仅适用于 2026 年 6 月单一平台、特定预算档内的浦东一居与两居整租挂牌比较。实际签约前仍须核实房源在租状态、房东对 3 个月短租的接受度、实际通勤距离以及中介服务费与水电计价标准；若需推广至其他月份或更高价位段，应重新采集无价档截断的新样本并重新标定误差。
 
 % ==================== 第八节 ====================
@@ -379,7 +477,8 @@
   \centering
   \caption{固定 35\% 提醒门槛下，普通逻辑回归与 L2 最优对照在独立测试集上的表现}
   \label{tab:l2compare}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
   \begin{tabular}{lrrrrrr}
     \toprule
     测试集模型（35\% 门槛） & 测试 Brier & 精确率 & 召回率 & F1 & 误报（FP） & 漏报（FN） \\
@@ -392,14 +491,18 @@
 
 在独立测试集上（表~\ref{tab:l2compare}），两种模型均命中 78 条高报价、漏报 28 条，普通逻辑回归的测试 Brier 略低（0.1838 vs 0.1845）且少 1 次误报。鉴于两者预测能力几乎一致，而无惩罚普通逻辑回归无需调参且系数可直接作优势比解释，最终固定采用完整变量普通逻辑回归作为主分类模型，L2 结果保存在 \texttt{models/comparisons.json} 与测试预测表 \texttt{prob\_l2} 列中供独立复核。
 
-\vspace{8pt}
-\noindent\colorbox{notebg}{%
-  \begin{minipage}{\dimexpr\linewidth-2\fboxsep}
-    \vspace{4pt}
-    \footnotesize\color{muted}
-    \textbf{复现与资料说明：}原始数据来自 yuancaoyaoHW 的 China-rent-skills 仓库（固定提交 \texttt{9e2fd77}）。运行 \texttt{code/train.py}、\texttt{code/build\_report.py} 与 \texttt{code/verify.py} 即可从原始 CSV 完整复现数据清洗、模型训练、图表绘制、交互网页与 11 项一致性检验。方法参考课程《回归分析》《广义线性回归》《数据预处理》，以及 NIST 统计手册 7.1.6 节（IQR 异常值标记）与 scikit-learn 分类阈值指南。
-    \vspace{4pt}
-  \end{minipage}%
+% ==================== 参考文献与数据来源 ====================
+\section*{参考文献与数据来源}
+\markboth{参考文献与数据来源}{}
+
+{\sloppy\small
+\begin{enumerate}
+  \item yuancaoyaoHW. \textit{China-rent-skills}: 上海浦东安居客整租挂牌清洗数据集（\nolinkurl{anjuke_candidates_clean.csv}，固定版本提交 \texttt{9e2fd77}）. \url{https://github.com/yuancaoyaoHW/China-rent-skills}.
+  \item NIST/SEMATECH. \textit{e-Handbook of Statistical Methods}, Section 7.1.6: What are outliers in the data? \url{https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm}.
+  \item scikit-learn Developers. \textit{Tuning the decision threshold for class prediction}. \url{https://scikit-learn.org/stable/modules/classification_threshold.html}.
+  \item 课程参考资料：《回归分析》《广义线性回归》与《数据预处理》讲义。
+  \item 本项目完整代码与可复现产物：\url{https://github.com/WuAnTheShy/pudong-internship-rent-2026}（运行 \texttt{code/train.py}、\texttt{code/build\_report.py} 与 \texttt{code/verify.py} 即可从原始 CSV 完整复现数据清洗、模型训练、图表绘制与 11 项一致性检验）。
+\end{enumerate}
 }
 
 \end{document}
