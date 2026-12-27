@@ -89,6 +89,33 @@ class AnalysisChecks(unittest.TestCase):
             return expit(matrix(dev.assign(market=place), FULL) @ beta)
         self.assertAlmostEqual(effects.loc['板块_川沙', 'ame_pp'], 100*(prob('川沙')-prob('金桥')).mean())
 
+    def test_comparison(self):
+        from model_comparison import GRIDS, tune
+        from cross_validation import folds
+        dev = development()
+        cv, detail = table('cross_validation'), table('model_folds')
+        summary = table('model_comparison').set_index('model')
+        base = detail[detail.model == MODEL['ols']['name']]
+        np.testing.assert_allclose(cv[['seed','fold','mae','rmse','r2']], base[['seed','fold','mae','rmse','r2']])
+        for name, rows in detail.groupby('model'):
+            self.assertEqual(len(rows), len(cv))
+            self.assertAlmostEqual(summary.loc[name, 'rmse_mean'], rows.rmse.mean(), places=5)
+            self.assertEqual(summary.loc[name, 'better_folds'], (rows.delta_rmse < 0).sum())
+        seed, fold, a, b = next(folds(dev))
+        x = matrix(dev, FULL)[:, 1:]
+        y = dev.rent.to_numpy()
+        for name, grid in GRIDS.items():
+            rows = detail[detail.model == name]
+            self.assertTrue(rows.alpha.isin(grid).all())
+            fit = tune(name, x[a], y[a], dev.group.to_numpy()[a], seed*10+fold)
+            ref = rows[(rows.seed == seed) & (rows.fold == fold)].iloc[0]
+            self.assertEqual(fit['reg'].alpha, ref.alpha)
+            self.assertAlmostEqual(np.sqrt(np.mean((fit.predict(x[b])-y[b])**2)), ref.rmse, places=5)
+            np.testing.assert_allclose(fit['scale'].mean_, x[a].mean(axis=0))
+        quad = stats('quadratic_test')
+        estimate = np.linalg.lstsq(np.column_stack([np.ones(len(dev)), x, x[:, 0]**2]), y, rcond=None)[0]
+        self.assertAlmostEqual(quad['coef'], estimate[-1])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
