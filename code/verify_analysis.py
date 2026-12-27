@@ -41,6 +41,30 @@ class AnalysisChecks(unittest.TestCase):
         self.assertEqual((cases.cooks_d > 4/len(dev)).sum(), info['cook_count'])
         self.assertEqual((cases.leverage > 2*len(FULL)/len(dev)).sum(), info['leverage_count'])
 
+    def test_cv(self):
+        from sklearn.metrics import roc_auc_score
+        from cross_validation import K, SEEDS, folds
+        dev = development()
+        oof, results = table('cv_predictions'), table('cross_validation')
+        self.assertEqual(len(results), K * len(SEEDS))
+        self.assertEqual(len(oof), len(dev) * len(SEEDS))
+        self.assertFalse(oof.duplicated(['seed', 'source_row']).any())
+        self.assertTrue(oof.prob.between(0, 1).all())
+        for seed, fold, a, b in folds(dev):
+            part = oof.query('seed == @seed and fold == @fold')
+            row = results.query('seed == @seed and fold == @fold').iloc[0]
+            np.testing.assert_array_equal(part.source_row, dev.source_row.iloc[b])
+            self.assertTrue(set(dev.group.iloc[a]).isdisjoint(part.group))
+            self.assertAlmostEqual(row.mae, (part.pred - part.rent).abs().mean(), places=5)
+            self.assertAlmostEqual(row.auc, roc_auc_score(part.high, part.prob))
+            self.assertEqual(row.tp, ((part.prob >= MODEL['cutoff']) & (part.high == 1)).sum())
+        for row in table('cv_repeats').itertuples():
+            part = oof[oof.seed == row.seed]
+            self.assertAlmostEqual(row.auc, roc_auc_score(part.high, part.prob))
+            self.assertAlmostEqual(row.rmse, np.sqrt(((part.rent - part.pred)**2).mean()), places=5)
+        with self.assertRaises(ValueError):
+            next(folds(dev.assign(split='测试')))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
