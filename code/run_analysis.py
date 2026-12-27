@@ -1,0 +1,20 @@
+"""Recreate supplemental modeling tables and figures in dependency order."""
+from __future__ import annotations
+
+import cross_validation
+import diagnostics
+import logistic_analysis
+import model_comparison
+import model_figures
+import sensitivity
+
+
+def main() -> None:
+    for stage in (diagnostics, cross_validation, logistic_analysis, model_comparison,
+                  sensitivity, model_figures):
+        print(f'\n[{stage.__name__}]', flush=True)
+        stage.main()
+
+
+if __name__ == '__main__':
+    main()

@@ -150,6 +150,39 @@ class AnalysisChecks(unittest.TestCase):
         for metric in ['precision', 'recall', 'f1', 'fp', 'fn']:
             self.assertAlmostEqual(now['cv_'+metric+'_mean'], repeats[metric].mean())
 
+    def test_figures(self):
+        import xml.etree.ElementTree as ET
+        from PIL import Image, ImageChops
+        from common import ROOT
+        dest = ROOT / 'report/figures/modeling'
+        names = ['coefficients', 'vif', 'qq', 'cook_distance', 'confusion', 'precision_recall',
+                 'thresholds', 'cross_validation', 'model_comparison', 'market_errors']
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('(report/figures/modeling/svg)', readme)
+        for name in names:
+            vector = dest / 'svg' / f'{name}.svg'
+            self.assertTrue(vector.is_file(), vector)
+            svg = ET.parse(vector).getroot()
+            self.assertEqual(svg.tag, '{http://www.w3.org/2000/svg}svg')
+            self.assertIsNone(svg.find('.//{*}image'), '矢量文件内不应嵌入栅格图')
+            self.assertIsNone(svg.find('.//{*}text'), '字符应转为路径，避免依赖本地字体')
+            self.assertTrue(svg.findall('.//{*}path'))
+            _, _, width, height = map(float, svg.attrib['viewBox'].split())
+            path = dest / f'{name}.png'
+            self.assertIn(path.relative_to(ROOT).as_posix(), readme)
+            with Image.open(path) as img:
+                self.assertEqual(img.format, 'PNG')
+                self.assertEqual(img.info['Title'], svg.findtext('{*}title'))
+                self.assertAlmostEqual(img.width / img.height, width / height, delta=.003)
+                self.assertAlmostEqual(img.info['dpi'][0], 360, delta=.1)
+                self.assertGreaterEqual(img.width, 2500)
+                self.assertGreaterEqual(img.height, 1000)
+                diff = ImageChops.difference(img.convert('RGB'), Image.new('RGB', img.size, 'white'))
+                bounds = diff.getbbox()
+                self.assertIsNotNone(bounds)
+                left, top, right, bottom = bounds
+                self.assertGreater(min(left, top, img.width-right, img.height-bottom), 5)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

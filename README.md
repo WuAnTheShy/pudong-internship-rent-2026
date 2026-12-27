@@ -70,3 +70,29 @@ py -3.12 -m venv .venv
 py -3 code/common.py --market 川沙 --rooms 2 --area 65 --floor 中层 --south 1 --elevator 1 --metro 1
 ```
 
+## 建模诊断与分组验证
+
+[建模图表](report/figures/modeling) · [SVG 矢量图](report/figures/modeling/svg) · [全部结果表](report/tables) · [复现脚本](code/run_analysis.py)
+
+安装上面的 Python 依赖后，在项目根目录用同一环境运行以下命令。输入为仓库已有的清洗数据、模型与预测表。只生成补充表格和图形，不修改预算工具、发布模型或报告。只需重绘图表时，运行 `python code/model_figures.py`。绘图需要中文字体，例如 Microsoft YaHei 或 Noto Sans CJK SC。
+
+```sh
+python code/run_analysis.py
+python code/verify_analysis.py
+```
+
+| 内容 | 数据和检验 | 图形 |
+| --- | --- | --- |
+| 线性回归诊断 | [系数](report/tables/regression_summary.csv) · [整体检验、BP、JB](report/tables/ols_diagnostics.json) · [VIF](report/tables/vif.csv) · [逐条影响](report/tables/ols_influence.csv) | [VIF](report/figures/modeling/vif.png) · [Q–Q](report/figures/modeling/qq.png) · [Cook 距离](report/figures/modeling/cook_distance.png) |
+| 分组交叉验证 | [汇总](report/tables/cv_summary.csv) · [逐折](report/tables/cross_validation.csv) · [逐轮](report/tables/cv_repeats.csv) · [逐条折外预测](report/tables/cv_predictions.csv) | [箱线图](report/figures/modeling/cross_validation.png) |
+| 逻辑回归 | [联合与似然比检验](report/tables/logistic_diagnostics.json) · [优势比](report/tables/logistic_summary.csv) · [平均边际效应](report/tables/logistic_margins.csv) | [系数森林图](report/figures/modeling/coefficients.png) · [混淆矩阵](report/figures/modeling/confusion.png) · [PR 曲线](report/figures/modeling/precision_recall.png) |
+| 回归模型对比 | [汇总](report/tables/model_comparison.csv) · [逐折及参数](report/tables/model_folds.csv) · [正则化系数](report/tables/regularized_coefficients.csv) · [面积二次项检验](report/tables/quadratic_test.json) | [六种模型](report/figures/modeling/model_comparison.png) |
+| 敏感性和误差 | [筛选方案](report/tables/sensitivity.csv) · [逐折结果](report/tables/sensitivity_folds.csv) · [17 档门槛](report/tables/threshold_sensitivity.csv) · [分组误差](report/tables/group_errors.csv) | [门槛变化](report/figures/modeling/thresholds.png) · [分板块误差](report/figures/modeling/market_errors.png) |
+
+**结果口径**
+
+- 推断使用开发集 993 条挂牌，标准误按 267 个小区或地址组聚类。整体显著性以 Wald F 检验为主。BP、JB 和似然比检验的常规 p 值未调整组内相关。OLS 残差为实际减估计，预测偏差为估计减实际。
+- 优势比衡量高报价发生优势的倍数。平均边际效应以百分点计，面积按每 10 ㎡ 的局部斜率计算，类别按相对参照组的平均概率差计算。区间使用聚类稳健协方差和 Delta 方法。结果反映条件关联，未作多重检验校正。
+- 交叉验证保留现有 4000 元定义和 35% 提醒门槛。按组随机分五折，种子 2026 至 2030。25 折等权平均适合对比模型。每轮合并全部折外预测再算指标，五轮平均 MAE 为 486 元/月，AUC 为 0.653。各轮共享数据，标准差描述划分波动。现有决策已参考过验证和测试表现，这些结果不能替代新月份验证。
+- Ridge 与 Lasso 在每个外层训练折内部再按组分五折，逐折标准化，按平均 RMSE 选惩罚强度。系数表另用完整开发集分组调参并拟合，换回原编码尺度。面积二次项在 25 折中有 24 折降低 RMSE，平均降低 54.7 元/月。它仅供比较，超出样本面积范围时不宜外推。
+- 样本敏感性分析只改变各折的拟合记录，验证行保持一致。沿用原有面积与相似挂牌标记，相似留一按原始行号取第一条。去掉 4500 元挂牌只能说明上限处样本的影响，不能还原更高价房源。分组误差和分类表现图取自原测试集 266 条挂牌，按实际报价分层的偏差仅描述相应价档。
