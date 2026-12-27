@@ -116,6 +116,40 @@ class AnalysisChecks(unittest.TestCase):
         estimate = np.linalg.lstsq(np.column_stack([np.ones(len(dev)), x, x[:, 0]**2]), y, rcond=None)[0]
         self.assertAlmostEqual(quad['coef'], estimate[-1])
 
+    def test_sensitivity(self):
+        from cross_validation import K, SEEDS
+        from sensitivity import BASELINE
+        slices, test = table('group_errors'), table('test_predictions')
+        self.assertEqual(slices.dimension.nunique(), 5)
+        for _, d in slices.groupby('dimension'):
+            self.assertEqual(d.n.sum(), len(test))
+            self.assertEqual((d.tp.sum(), d.fp.sum(), d.fn.sum()), (78, 32, 28))
+            self.assertAlmostEqual(np.average(d.bias, weights=d.n), test.error.mean(), places=6)
+            self.assertAlmostEqual(np.average(d.mae, weights=d.n), test.error.abs().mean(), places=6)
+        detail = table('sensitivity_folds')
+        cv = table('cross_validation')
+        for name, rows in detail.groupby('scenario'):
+            np.testing.assert_array_equal(rows.n_valid, cv.n)
+            self.assertEqual(len(rows), len(cv))
+            if name == BASELINE:
+                np.testing.assert_allclose(rows[['mae','rmse','auc','brier']], cv[['mae','rmse','auc','brier']])
+                q = table('model_folds')
+                np.testing.assert_allclose(rows.quadratic_rmse, q[q.model == '面积二次项'].rmse)
+        summary = table('sensitivity').set_index('scenario')
+        self.assertEqual(summary.loc['去除全部相似标记', 'affected_full'], 231)
+        self.assertEqual(summary.loc['去除面积标记', 'affected_full'], 38)
+        self.assertEqual(summary.loc['去除4500元挂牌', 'affected_full'], 167)
+        for name, rows in detail.groupby('scenario'):
+            # Each affected listing occurs in exactly K-1 training folds per repeat.
+            self.assertEqual(rows.removed.sum(), summary.loc[name, 'affected_dev']*(K-1)*len(SEEDS))
+        thresholds = table('threshold_sensitivity')
+        self.assertEqual(len(thresholds), 17)
+        now = thresholds[thresholds.current].iloc[0]
+        self.assertEqual(now.cutoff, MODEL['cutoff'])
+        repeats = table('cv_repeats')
+        for metric in ['precision', 'recall', 'f1', 'fp', 'fn']:
+            self.assertAlmostEqual(now['cv_'+metric+'_mean'], repeats[metric].mean())
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
