@@ -65,6 +65,30 @@ class AnalysisChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             next(folds(dev.assign(split='测试')))
 
+    def test_logit(self):
+        from scipy.special import expit
+        from scipy.optimize import approx_fprime
+        from logistic_analysis import margin
+        dev = development()
+        est, info = table('logistic_summary'), stats('logistic_diagnostics')
+        beta = np.array(MODEL['logit']['coef'])
+        np.testing.assert_allclose(est.odds_ratio, np.exp(beta))
+        np.testing.assert_allclose(est.or_low, np.exp(est.ci_low))
+        np.testing.assert_allclose(est.or_high, np.exp(est.ci_high))
+        self.assertAlmostEqual(info['lr'], 2*(info['log_likelihood'] - info['null_log_likelihood']))
+        self.assertEqual(info['df_denom'], dev.group.nunique()-1)
+        effects = table('logistic_margins').set_index('term')
+        x = matrix(dev, FULL)
+        for j in [1, 2, 3, 11, 16]:
+            _, effect, grad = margin(x, beta, j)
+            approx = approx_fprime(beta, lambda v: margin(x, v, j)[1], 1e-7)
+            np.testing.assert_allclose(grad, approx, atol=1e-7)
+            self.assertAlmostEqual(effects.loc[FULL[j], 'ame_pp'], effect*100)
+        # Compare actual alternate data encodings, including switches from third markets.
+        def prob(place):
+            return expit(matrix(dev.assign(market=place), FULL) @ beta)
+        self.assertAlmostEqual(effects.loc['板块_川沙', 'ame_pp'], 100*(prob('川沙')-prob('金桥')).mean())
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
