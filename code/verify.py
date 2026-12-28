@@ -57,6 +57,17 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(MODEL['fit_rows'],len(d[d.split!='测试']))
         self.assertTrue((TEST.high==(TEST.rent>=MODEL['threshold'])).all())
 
+    def test_quadratic_and_linear_baseline(self):
+        base = json.loads((ROOT/'models/linear_baseline.json').read_text(encoding='utf-8'))
+        self.assertEqual(base['fields'], FULL)
+        self.assertEqual(MODEL['ols']['fields'], FULL + ['面积二次项'])
+        x = np.array([vector(r, FULL) for r in TEST.to_dict('records')])
+        z = (TEST.area_m2.to_numpy()-50)/10
+        np.testing.assert_allclose(x @ base['coef'], TEST.pred_linear)
+        np.testing.assert_allclose(np.column_stack([x,z**2]) @ MODEL['ols']['coef'], TEST.pred)
+        for area, expected in [(75, False),(76, True)]:
+            self.assertEqual(estimate(MODEL,dict(TEST.iloc[0],area_m2=area))['above_turning_point'], expected)
+
     def test_predictions_and_metrics(self):
         for model_key, col, log in [('ols', 'pred', False), ('logit', 'prob', True)]:
             m = MODEL[model_key]
@@ -218,7 +229,7 @@ class ProjectChecks(unittest.TestCase):
             capture_output=True, text=True, encoding='utf-8', check=True,
         )
         cli_out = json.loads(proc.stdout)
-        self.assertEqual(round(cli_out['estimated_monthly_rent']), 3659)
+        self.assertEqual(round(cli_out['estimated_monthly_rent']), 3693)
         self.assertFalse(cli_out['predicted_high'])
 
         bad_proc = subprocess.run(

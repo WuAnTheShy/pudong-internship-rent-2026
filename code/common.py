@@ -31,6 +31,8 @@ BASE = ['截距', '面积每10㎡', '两室']
 LOCATION = ['板块_' + area for area in AREAS[1:]]
 EXTRA = ['电梯标签', '轨交标签', '含南朝向标签', '楼层_低层', '楼层_高层', '楼层_未标']
 FULL = BASE + LOCATION + EXTRA
+AREA_SQ = '面积二次项'
+QUADRATIC = FULL + [AREA_SQ]
 INTERACTION = '两室×面积每10㎡'
 
 _REQUIRED_ROW_KEYS = ('market', 'rooms', 'area_m2', 'floor_band', 'elevator', 'metro', 'south')
@@ -77,6 +79,7 @@ def vector(
     )
     values.update({'楼层_' + floor: float(int(floor == row['floor_band'])) for floor in BANDS[1:]})
     values[INTERACTION] = area * two
+    values[AREA_SQ] = area ** 2
     try:
         return [values[field] for field in fields]
     except KeyError as exc:
@@ -127,6 +130,7 @@ def estimate(bundle: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any
         'predicted_high': prob >= bundle['cutoff'],
         'threshold_yuan': bundle['threshold'],
         'fit_support': typical,
+        'above_turning_point': area > (bundle.get('turning_area_m2') or math.inf),
     }
 
 

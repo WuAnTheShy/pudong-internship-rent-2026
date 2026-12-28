@@ -39,7 +39,7 @@ def main() -> None:
     area = x[:, FULL.index('面积每10㎡')-1]
     designs = {
         '基础线性回归': matrix(dev, BASE)[:, 1:],
-        MODEL['ols']['name']: x,
+        '扩展线性回归': x,
         '户型面积交互': matrix(dev, FULL + [INTERACTION])[:, 1:],
         '面积二次项': np.column_stack((x, area**2)),
     }
@@ -57,7 +57,7 @@ def main() -> None:
                                alpha=fit['reg'].alpha, **reg_metrics(y[b], fit.predict(x[b]))))
 
     results = pd.DataFrame(scores)
-    ref = results[results.model == MODEL['ols']['name']][['seed', 'fold', 'rmse']]
+    ref = results[results.model == '扩展线性回归'][['seed', 'fold', 'rmse']]
     results = results.merge(ref.rename(columns={'rmse': 'ols_rmse'}), on=['seed', 'fold'], validate='m:1')
     results['delta_rmse'] = results.rmse - results.ols_rmse
     write_table('model_folds', results)

@@ -78,7 +78,7 @@ def coefficients():
     ols = read('regression_summary').set_index('term')
     logit = read('logistic_summary').set_index('term')
     fig = plate(4.65)
-    groups = [('面积与户型', FULL[1:3]), ('板块（参照金桥）', FULL[3:11]),
+    groups = [('面积与户型', [FULL[1], '面积二次项', FULL[2]]), ('板块（参照金桥）', FULL[3:11]),
               ('房源标签', FULL[11:14]), ('楼层（参照中层）', FULL[14:])]
     rows, labels = [], []
     for heading, names in groups:
@@ -88,8 +88,8 @@ def coefficients():
     positions = [r for r, _ in rows]
     order = [name for _, name in rows]
     for j, (d, col, low, high, null, label) in enumerate([
-        (ols.loc[order], 'coef', 'ci_low', 'ci_high', 0, '月租差额（元/月，95% CI）'),
-        (logit.loc[order], 'odds_ratio', 'or_low', 'or_high', 1, '高报价 OR（95% CI）'),
+        (ols.loc[order], 'coef', 'ci_low', 'ci_high', 0, '月租系数（元/月，95% CI）'),
+        (logit.reindex(order), 'odds_ratio', 'or_low', 'or_high', 1, '高报价 OR（95% CI）'),
     ]):
         left = .19 + j*.415
         panel(fig, left-.022, .95, 'ab'[j])
@@ -104,7 +104,7 @@ def coefficients():
             ax.set_xticks([.1, .25, .5, 1, 2, 4], ['0.1', '0.25', '0.5', '1', '2', '4'])
             ax.minorticks_off()
         else:
-            ax.set_xlim(-780, 460)
+            ax.set_xlim(-840, 460)
             ax.set_xticks([-600, -300, 0, 300])
         ax.axvline(null, color=RED, ls=(0, (1.5, 1.8)), lw=.85)
         ax.errorbar(d[col], positions, xerr=[d[col]-d[low], d[high]-d[col]], fmt='o',
@@ -112,7 +112,7 @@ def coefficients():
         trans = ax.get_yaxis_transform()
         if j == 0:
             for y, name in rows:
-                term = name.split('_')[-1].replace('两室', '两居（参照一居）').replace('面积每10㎡', '面积（每 10 ㎡）')
+                term = name.split('_')[-1].replace('两室', '两居（参照一居）').replace('面积每10㎡', '面积一次项')
                 ax.text(-.41, y, term.removesuffix('标签'), transform=trans, va='center', size=7.2)
             for y, heading in labels:
                 ax.text(-.45, y, heading, transform=trans, weight='bold', va='center', size=7.4)
@@ -131,7 +131,7 @@ def collinearity():
     ax.set_title('VIF')
     y = np.arange(len(d))
     ax.barh(y, d.vif, color='#377faa', edgecolor=INK, lw=.35, height=.64)
-    ax.set(yticks=y, yticklabels=[], ylim=(len(y)-.5, -.5), xlim=(0, 2), xticks=[0, .5, 1, 1.5, 2])
+    ax.set(yticks=y, yticklabels=[], ylim=(len(y)-.5, -.5), xlim=(0, 3), xticks=[0, 1, 2, 3])
     ax.tick_params(axis='y', length=0)
     for i, term in enumerate(terms):
         ax.text(-.56, i, str(i+1), transform=ax.get_yaxis_transform(), color=GREY, va='center', size=6.6)
@@ -172,8 +172,8 @@ def residuals():
     means = data.groupby(pd.qcut(data.fitted, 10), observed=True)[['fitted', 'residual']].mean()
     ax.plot(means.fitted, means.residual, 'o-', ms=3.6, lw=.85, color=ORANGE, mec='white', mew=.4, label='分组均值')
     ax.legend(loc='upper right', borderaxespad=.1)
-    ax.set(xlabel='拟合月租（元/月）', ylabel='残差（元/月）', xticks=range(2500, 5001, 500),
-           yticks=range(-1500, 1501, 500), xlim=(2480, 5060), ylim=(-1680, 1550))
+    ax.set(xlabel='拟合月租（元/月）', ylabel='残差（元/月）', xticks=range(2000, 4501, 500),
+           yticks=range(-1500, 1501, 500), xlim=(1950, 4550), ylim=(-1680, 1550))
     export(fig, 'qq', '回归残差诊断')
 
     cutoff = info['cook_cutoff']
@@ -193,7 +193,7 @@ def residuals():
     ax.text(1280, cutoff+.0013, '4/n', ha='right', size=7,
             bbox={'fc': 'white', 'ec': 'none', 'pad': .3})
     other.axvline(info['leverage_cutoff'], color=INK, ls='--', lw=.75)
-    other.set(xlabel='杠杆值', ylabel='学生化残差', xlim=(0, .101), ylim=(-3.35, 3.35))
+    other.set(xlabel='杠杆值', ylabel='学生化残差', xlim=(0, .145), ylim=(-3.35, 3.35))
     other.text(info['leverage_cutoff']+.002, 2.88, '2p/n', size=7)
     for row in data.nlargest(2, 'cooks_d').itertuples():
         ax.annotate(str(row.source_row), (row.source_row, row.cooks_d), xytext=(0, 3),
@@ -372,7 +372,7 @@ def markets():
         ax.set_yticks([])
         ax.grid(axis='x')
     mae.set(xlim=(0, 850), xticks=range(0, 801, 200))
-    bias.set(xlim=(-1250, 1250), xticks=range(-1000, 1001, 500))
+    bias.set(xlim=(-1500, 1500), xticks=range(-1000, 1001, 500))
     bias.spines['left'].set_visible(False)
     bias.axvline(0, color=INK, lw=.7, ls='--')
     rng = np.random.default_rng(2026)

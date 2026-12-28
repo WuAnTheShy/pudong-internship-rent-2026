@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import GroupKFold
 
-from analysis_io import MODEL, development, write_table
+from analysis_io import exported_probabilities, MODEL, development, write_table
 from train import class_metrics, fit_classifier, fit_ols, reg_metrics, score
 
 SEEDS = range(2026, 2031)
@@ -41,8 +41,9 @@ def main() -> None:
         a, b = dev.iloc[train], dev.iloc[valid]
         ols = fit_ols(a, MODEL['ols']['name'])
         logit = fit_classifier(a, MODEL['logit']['name'])
+        # Match the CSV precision before ranking probabilities, including ties.
         rows = b[['source_row', 'group', 'rent', 'high']].assign(
-            seed=seed, fold=fold, pred=score(ols, b), prob=score(logit, b, True),
+            seed=seed, fold=fold, pred=score(ols, b), prob=exported_probabilities(score(logit, b, True)),
         )
         predictions.append(rows)
         scores.append(dict(seed=seed, fold=fold, **metrics(rows)))

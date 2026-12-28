@@ -1,4 +1,4 @@
-"""Fit course baselines and candidate models, select on validation, score unseen groups."""
+"""Fit the specified quadratic rent model and ordinary logit, then score unseen groups."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -28,10 +28,11 @@ from sklearn.model_selection import GroupShuffleSplit
 from sklearn.preprocessing import StandardScaler
 import statsmodels.api as sm
 
-from common import BASE, FULL, INTERACTION, ROOT, vector
+from common import BASE, FULL, QUADRATIC, INTERACTION, ROOT, vector
 from prepare import prepare
 
-REG = {'基础线性回归': BASE, '扩展线性回归': FULL, '含户型面积交互回归': FULL + [INTERACTION]}
+RENT_MODEL = '面积二次项'
+REG = {RENT_MODEL: QUADRATIC, '基础线性回归': BASE, '扩展线性回归': FULL, '含户型面积交互回归': FULL + [INTERACTION]}
 MAIN = '普通逻辑回归（完整变量）'
 CLS = {
     '基础普通逻辑回归': (BASE, 0),
@@ -202,7 +203,8 @@ def train() -> dict[str, Any]:
             'auc': float(roc_auc_score(val.high, probabilities[k])),
         }
 
-    reg_name = min(reg_val, key=lambda k: reg_val[k]['rmse'])
+    # Specification chosen from paired, grouped CV on development rows.
+    reg_name = RENT_MODEL
     # The ordinary full model is the specified primary analysis. Rank L2 variants
     # only within the comparison experiment, never for deployment.
     cls_name = MAIN
@@ -229,6 +231,7 @@ def train() -> dict[str, Any]:
 
     selection = dict(
         regression=reg_name,
+        regression_policy='按开发集五轮五折分组比较采用面积二次项，以扩展线性回归为基准；单次留出仅作复核',
         classification=cls_name,
         cutoff=float(cutoff),
         threshold=threshold,
@@ -243,6 +246,9 @@ def train() -> dict[str, Any]:
     save_json(MODELS / 'selection.json', selection)
 
     ols = fit_ols(dev, reg_name)
+    reference = fit_ols(dev, '扩展线性回归')
+    save_json(MODELS / 'linear_baseline.json', reference)
+    slope, curve = ols['coef'][1], ols['coef'][-1]
     fitted = {k: fit_classifier(dev, k) for k in CLS}
     logit = fitted[MAIN]
     save_json(MODELS / 'comparisons.json', {k: v for k, v in fitted.items() if k != MAIN})
@@ -259,6 +265,7 @@ def train() -> dict[str, Any]:
         cutoff=float(cutoff),
         area_range=[float(dev.area_m2.min()), float(dev.area_m2.max())],
         fit_rows=len(dev),
+        turning_area_m2=50 - 5 * slope / curve if curve else None,
         area_center_m2=50,
         area_unit_m2=10,
         market_reference='金桥',
@@ -271,6 +278,7 @@ def train() -> dict[str, Any]:
     prob = test_probs[MAIN]
     test = test.assign(
         pred=pred,
+        pred_linear=score(reference, test),
         prob=prob,
         prob_l2=test_probs[l2_name],
         pred_high_l2=(test_probs[l2_name] >= cutoff).astype(int),

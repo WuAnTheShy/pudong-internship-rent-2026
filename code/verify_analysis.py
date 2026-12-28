@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from analysis_io import MODEL, development
-from common import FULL
+from common import FULL, QUADRATIC
 from train import TABLES, matrix
 
 
@@ -24,22 +24,22 @@ class AnalysisChecks(unittest.TestCase):
     def test_ols(self):
         dev = development()
         est, info = table('regression_summary'), stats('ols_diagnostics')
-        self.assertEqual(list(est.term), FULL)
+        self.assertEqual(list(est.term), QUADRATIC)
         np.testing.assert_allclose(est[['ci_low', 'ci_high']], MODEL['ols']['ci'], atol=1e-6)
         np.testing.assert_allclose(est.coef / est.cluster_se, est.t)
         self.assertEqual(info['df_denom'], dev.group.nunique() - 1)
-        self.assertEqual(info['df_num'], len(FULL) - 1)
+        self.assertEqual(info['df_num'], len(QUADRATIC) - 1)
         self.assertTrue(est.p.between(0, 1).all())
 
-        x = matrix(dev, FULL)
+        x = matrix(dev, QUADRATIC)
         vif = np.diag(np.linalg.inv(np.corrcoef(x[:, 1:], rowvar=False)))
         np.testing.assert_allclose(table('vif').vif, vif)
         cases = table('ols_influence')
         np.testing.assert_array_equal(cases.source_row, dev.source_row)
         np.testing.assert_allclose(cases.fitted + cases.residual, dev.rent)
-        self.assertAlmostEqual(cases.leverage.sum(), len(FULL))
+        self.assertAlmostEqual(cases.leverage.sum(), len(QUADRATIC))
         self.assertEqual((cases.cooks_d > 4/len(dev)).sum(), info['cook_count'])
-        self.assertEqual((cases.leverage > 2*len(FULL)/len(dev)).sum(), info['leverage_count'])
+        self.assertEqual((cases.leverage > 2*len(QUADRATIC)/len(dev)).sum(), info['leverage_count'])
 
     def test_cv(self):
         from sklearn.metrics import roc_auc_score
@@ -134,7 +134,7 @@ class AnalysisChecks(unittest.TestCase):
             if name == BASELINE:
                 np.testing.assert_allclose(rows[['mae','rmse','auc','brier']], cv[['mae','rmse','auc','brier']])
                 q = table('model_folds')
-                np.testing.assert_allclose(rows.quadratic_rmse, q[q.model == '面积二次项'].rmse)
+                np.testing.assert_allclose(rows.linear_rmse, q[q.model == '扩展线性回归'].rmse)
         summary = table('sensitivity').set_index('scenario')
         self.assertEqual(summary.loc['去除全部相似标记', 'affected_full'], 231)
         self.assertEqual(summary.loc['去除面积标记', 'affected_full'], 38)

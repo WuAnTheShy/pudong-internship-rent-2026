@@ -8,7 +8,7 @@ import pandas as pd
 from scipy.special import expit
 from sklearn.metrics import precision_recall_fscore_support, roc_auc_score
 
-from analysis_io import MODEL, development, write_table
+from analysis_io import exported_probabilities, MODEL, development, write_table
 from common import FULL
 from cross_validation import folds
 from train import MODELS, PROCESSED, TABLES, fit_classifier, matrix, reg_metrics
@@ -71,16 +71,16 @@ def perturbations(dev: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             pred = x[b] @ np.linalg.lstsq(x[train], y[train], rcond=None)[0]
             pred2 = quad[b] @ np.linalg.lstsq(quad[train], y[train], rcond=None)[0]
             logit = fit_classifier(dev.iloc[train], MODEL['logit']['name'])
-            p = expit(x[b] @ logit['coef'])
+            p = exported_probabilities(expit(x[b] @ logit['coef']))
             high = dev.high.to_numpy()[b]
             scores.append(dict(seed=seed, fold=fold, scenario=name, removed=len(a)-len(train), n_valid=len(b),
-                               **reg_metrics(y[b], pred), quadratic_rmse=np.sqrt(np.mean((pred2-y[b])**2)),
+                               **reg_metrics(y[b], pred2), linear_rmse=np.sqrt(np.mean((pred-y[b])**2)),
                                auc=roc_auc_score(high, p), brier=np.mean((p-high)**2)))
     detail = pd.DataFrame(scores)
-    detail['quadratic_gain'] = detail.rmse - detail.quadratic_rmse
+    detail['quadratic_gain'] = detail.linear_rmse - detail.rmse
     summary = detail.groupby('scenario', sort=False).agg(
         mae=('mae', 'mean'), rmse=('rmse', 'mean'), r2=('r2', 'mean'),
-        quadratic_rmse=('quadratic_rmse', 'mean'), quadratic_gain=('quadratic_gain', 'mean'),
+        linear_rmse=('linear_rmse', 'mean'), quadratic_gain=('quadratic_gain', 'mean'),
         quadratic_wins=('quadratic_gain', lambda d: (d > 0).sum()),
         auc=('auc', 'mean'), brier=('brier', 'mean'),
     )

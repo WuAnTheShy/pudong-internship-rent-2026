@@ -74,11 +74,15 @@ const model = JSON.parse(fs.readFileSync(path.join(root,"models","model.json"),"
     assert.equal(await previous.isDisabled(), true);
     assert.equal(await next.isDisabled(), true);
     const ref=evaluateApartment(model,{market:"川沙",rooms:2,area_m2:65,floor_band:"中层",south:1,elevator:1,metro:1});
-    assert.equal(Math.round(ref.rent),3659);
+    assert.equal(Math.round(ref.rent),3693);
     await page.getByRole("button",{name:"估算月租并计算预算"}).click();
-    assert.match(await page.locator("#estimate").innerText(),/3,659 元/);
+    assert.match(await page.locator("#estimate").innerText(),/3,693 元/);
     assert.match(await page.locator("#estimate").innerText(),/普通逻辑回归.*25\.4%。按 35% 的提醒门槛，未触发高报价提醒/);
-    assert.equal(await page.locator("#costRent").inputValue(),"3659");
+    assert.equal(await page.locator("#costRent").inputValue(),"3693");
+    await page.locator("#size").fill("80");
+    await page.getByRole("button",{name:"估算月租并计算预算"}).click();
+    assert.match(await page.locator("#estimate").innerText(),/75\.6 ㎡/);
+    await page.locator("#size").fill("65");
     await page.locator("#areaMarket").selectOption("张江");
     await page.getByRole("button",{name:"估算月租并计算预算"}).click();
     assert.match(await page.locator("#estimate").innerText(),/62\.1%。按 35% 的提醒门槛，提示可能为高报价/);

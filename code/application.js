@@ -46,6 +46,7 @@ function evaluateApartment(bundle, row) {
     "轨交标签": toBinaryFlag(row.metro),
     "含南朝向标签": toBinaryFlag(row.south),
   };
+  x["面积二次项"] = x["面积每10㎡"] ** 2;
   x["两室×面积每10㎡"] = x["面积每10㎡"] * x["两室"];
   x["板块_" + row.market] = 1;
   x["楼层_" + row.floor_band] = 1;
@@ -167,7 +168,9 @@ function activate() {
         "%。按 " + fmt(data.model.cutoff * 100) + "% 的提醒门槛，" +
         (result.high ? "提示可能为高报价" : "未触发高报价提醒") +
         "。参与拟合的同板块、同户型挂牌有 " + (s ? s.n : 0) + " 条。" +
-        (outside ? "这个面积超出了这组挂牌的面积范围，估价请慎用。" : "");
+        (outside ? "这个面积超出了这组挂牌的面积范围，估价请慎用。" : "") +
+        (Number.isFinite(data.model.turning_area_m2) && num("size") > data.model.turning_area_m2
+          ? " 面积超过拟合曲线峰值（约 " + data.model.turning_area_m2.toFixed(1) + " ㎡），估价随面积增大而回落。样本有价格上限，请优先按实际挂牌价做预算。" : "");
       get("costRent").value = Math.round(result.rent);
       cost();
     } catch (error) {

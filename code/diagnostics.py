@@ -9,13 +9,13 @@ from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.stattools import jarque_bera
 
 from analysis_io import development, estimates, joint_test, write_table
-from common import FULL
+from common import QUADRATIC
 from train import TABLES, matrix, save_json
 
 
 def main() -> None:
     dev = development()
-    x = matrix(dev, FULL)
+    x = matrix(dev, QUADRATIC)
     n, k = x.shape
     if np.linalg.matrix_rank(x) < k:
         raise ValueError('回归设计矩阵秩不足')
@@ -23,7 +23,7 @@ def main() -> None:
     fit = ols.get_robustcov_results(cov_type='cluster', groups=dev.group.to_numpy(), use_t=True)
     write_table('regression_summary', estimates(fit, 'ols'))
     vif = [variance_inflation_factor(x, j) for j in range(1, k)]
-    write_table('vif', pd.DataFrame(dict(term=FULL[1:], vif=vif, tolerance=1 / np.array(vif))))
+    write_table('vif', pd.DataFrame(dict(term=QUADRATIC[1:], vif=vif, tolerance=1 / np.array(vif))))
 
     # Classical case deletion diagnostics use the OLS residual scale, not robust SEs.
     influence = ols.get_influence()
