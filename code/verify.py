@@ -150,15 +150,26 @@ class ProjectChecks(unittest.TestCase):
                 if getattr(self,'active',False):
                     self.value = json.loads(data)
         parser=Payload()
-        parser.feed((REPORT/'研究报告与预算工具.html').read_text(encoding='utf-8'))
+        html = (REPORT/'研究报告与预算工具.html').read_text(encoding='utf-8')
+        parser.feed(html)
         self.assertEqual(parser.value['model'],MODEL)
         self.assertEqual(len(parser.value['rows']),len(DATA))
-        pdf=PdfReader(REPORT/'项目报告.pdf')
-        self.assertEqual(len(pdf.pages),8)
-        self.assertIn('普通逻辑回归',pdf.pages[4].extract_text())
-        self.assertIn('L2',pdf.pages[4].extract_text())
-        for i,page in enumerate(pdf.pages,1):
-            self.assertIn(f'{i} / 8',page.extract_text())
+        self.assertIn('普通逻辑回归', html)
+        self.assertIn('L2', html)
+
+    def test_latex_paper(self):
+        paper = REPORT / '项目报告.pdf'
+        self.assertEqual(list(REPORT.rglob('项目报告.pdf')), [paper])
+        source = (REPORT / 'latex' / '项目报告.tex').read_text(encoding='utf-8')
+        pdf = PdfReader(paper)
+        self.assertIn('LaTeX', pdf.metadata.creator or '')
+        self.assertEqual(pdf.metadata.title, '上海浦东实习租房报价分析与高租金房源识别')
+        sections = [entry.title for entry in pdf.outline if hasattr(entry, 'title')]
+        for topic in ('整套月租回归估计', '高报价识别', '模型诊断', '交叉验证'):
+            self.assertIn(topic, source)
+            self.assertTrue(any(topic in heading for heading in sections), topic)
+        for page in pdf.pages:
+            self.assertIsNotNone(page.get_contents())
 
     def test_input_validation_edge_cases(self):
         base = {

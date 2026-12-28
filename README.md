@@ -2,7 +2,7 @@
 
 每月拿出 2000 元付房租，在浦东实习，自己租一居和找室友平摊两居，各有多少选择？在这批 2026 年 6 月的挂牌里，926 条一居中只有 3 条月租不超过 2000 元。336 条两居中有 205 条月租不超过 4000 元，两人平摊后，每人都能控制在 2000 元以内。这里按整套挂牌价算账，水电另计。
 
-[阅读项目报告（PDF）](report/项目报告.pdf) · [阅读正式项目报告（PDF）](report/latex/项目报告.pdf)（[TeX 源码](report/latex/项目报告.tex)） · [下载离线报告与预算工具（HTML）](report/研究报告与预算工具.html)
+[正式项目报告（LaTeX 排版 PDF）](report/项目报告.pdf)（[TeX 源码](report/latex/项目报告.tex)） · [下载离线报告与预算工具（HTML）](report/研究报告与预算工具.html)
 
 把 HTML 文件下载到本地，用浏览器打开，点“查看房源与预算”。可以按板块、户型和预算查当时的挂牌，也可以输入一套房的条件估算月租，再按自己和室友约定的比例计算每月支出、押金和首月要准备的钱。
 
@@ -57,13 +57,13 @@
 | 清洗、分组与模型训练 | [清洗代码](code/prepare.py) · [训练代码](code/train.py) |
 | 模型选择、系数与阈值 | [验证集结果](models/selection.json) · [最终模型](models/model.json) · [基础与 L2 对照模型](models/comparisons.json) |
 | 估价与预算计算 | [Python 估价入口](code/common.py) · [网页预算计算](code/application.js) |
-| 测试误差、图表和报告 | [逐条测试结果](report/tables/test_predictions.csv) · [评价指标](report/tables/evaluation.json) · [图表](report/figures) · [报告生成代码](code/build_report.py) · [LaTeX 报告源码与 PDF](report/latex) |
+| 测试误差、图表和报告 | [逐条测试结果](report/tables/test_predictions.csv) · [评价指标](report/tables/evaluation.json) · [图表](report/figures) · [网页生成代码](code/build_report.py) · [论文源码](report/latex/项目报告.tex) · [正式论文](report/项目报告.pdf) |
 
 ## 在本机复现
 
-主模型写入 `models/model.json`，原扩展线性基准单独保存。报告表格中 `pred` 与 `pred_linear` 是同一条挂牌的二次项估价与原线性估价。生成正式论文时，先运行下方两组复现命令，再到 `report/latex` 运行 `tectonic 项目报告.tex`。正式论文中的文字和表格需随新数据另行核对。
+主模型写入 `models/model.json`，原扩展线性基准单独保存。报告表格中 `pred` 与 `pred_linear` 是同一条挂牌的二次项估价与原线性估价。`code/build_report.py` 只更新图表和 HTML 预算工具，保留现有的正式论文。
 
-在项目根目录打开 PowerShell。以下命令使用 Python 3.12。生成 PDF 还需要 Edge 或 Chromium 以及中文字体。
+在项目根目录打开 PowerShell。以下命令使用 Python 3.12。
 
 ```powershell
 py -3.12 -m venv .venv
@@ -73,7 +73,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe code/verify.py
 ```
 
-原始 CSV 已包含在项目中，训练前会核对 SHA-256。需要指定浏览器时，在报告生成命令后加上 `--browser "浏览器完整路径"`。只生成 HTML 可加 `--html-only`。另外，装有 Playwright 时，可设置 `PUDONG_BROWSER` 为浏览器路径，运行 `node code/browser_check.cjs` 验证网页操作。
+原始 CSV 已包含在项目中，训练前会核对 SHA-256。装有 Playwright 时，可设置 `PUDONG_BROWSER` 为浏览器路径，运行 `node code/browser_check.cjs` 验证网页操作。
 
 只想试一次估价，用系统 Python 就可以运行下面的例子。川沙一套 65 平方米的中层两居，广告标注朝南、电梯和轨交，模型估计整套月租约 3693 元，高报价概率约为 25.4%，未触发 35% 提醒门槛。
 
@@ -90,6 +90,13 @@ py -3 code/common.py --market 川沙 --rooms 2 --area 65 --floor 中层 --south 
 ```sh
 python code/run_analysis.py
 python code/verify_analysis.py
+```
+
+如需重新编译正式论文，先核对 `report/latex/项目报告.tex` 中的文字和表格与当前结果是否一致。安装 Tectonic 和所需中文字体后，在项目根目录运行以下命令，直接输出到 `report/项目报告.pdf`。
+
+```powershell
+Push-Location report/latex
+try { tectonic --outdir .. 项目报告.tex } finally { Pop-Location }
 ```
 
 | 内容 | 数据和检验 | 图形 |

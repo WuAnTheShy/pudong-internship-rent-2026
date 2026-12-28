@@ -1,4 +1,4 @@
-"""Build the self-contained interactive report and its A4 print edition."""
+"""Build the self-contained HTML budget tool and figures. The paper is built with LaTeX."""
 from __future__ import annotations
 
 import argparse
@@ -6,12 +6,7 @@ import base64
 from collections.abc import Iterable, Mapping, Sequence
 import html
 import json
-import os
 from pathlib import Path
-import shutil
-import subprocess
-import tempfile
-import time
 from typing import Any
 
 import numpy as np
@@ -235,60 +230,14 @@ def build() -> Path:
     return output
 
 
-def print_pdf(source: Path, browser: str | None = None) -> Path:
-    """Print the generated HTML report to A4 PDF using headless Edge or Chromium."""
-    candidates = [
-        browser,
-        shutil.which('msedge'),
-        shutil.which('google-chrome'),
-        shutil.which('chromium'),
-        str(Path(os.environ.get('PROGRAMFILES(X86)', 'C:/Program Files (x86)')) / 'Microsoft/Edge/Application/msedge.exe'),
-        str(Path(os.environ.get('PROGRAMFILES', 'C:/Program Files')) / 'Microsoft/Edge/Application/msedge.exe'),
-        str(Path(os.environ.get('PROGRAMFILES', 'C:/Program Files')) / 'Google/Chrome/Application/chrome.exe'),
-    ]
-    resolved_browser = next((b for b in candidates if b and Path(b).is_file()), None)
-    if not resolved_browser:
-        raise RuntimeError('请用 --browser 指定 Chromium 或 Edge，或在 HTML 中选择打印为 PDF。')
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        output = Path(tmp) / 'report.pdf'
-        command = [
-            resolved_browser, '--headless=new', '--disable-gpu', '--disable-extensions',
-            '--disable-background-networking', '--no-first-run', '--no-pdf-header-footer',
-            '--user-data-dir=' + str(Path(tmp) / 'profile'),
-            '--print-to-pdf=' + str(output),
-            source.resolve().as_uri(),
-        ]
-        try:
-            subprocess.run(command, check=True, timeout=90, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            raise RuntimeError(f'无头浏览器导出 PDF 失败：{exc}') from exc
-        # On Windows the launcher can exit while the browser is still writing.
-        deadline = time.monotonic() + 30
-        target = REPORT / '项目报告.pdf'
-        while time.monotonic() < deadline:
-            try:
-                pdf = output.read_bytes()
-            except (FileNotFoundError, PermissionError):
-                pdf = b''
-            if pdf.rstrip().endswith(b'%%EOF'):
-                target.write_bytes(pdf)
-                return target
-            time.sleep(0.2)
-        raise RuntimeError('浏览器未能在规定时间内写完 PDF。')
-
-
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='生成交互式 HTML 报告及 A4 PDF 打印版')
-    parser.add_argument('--html-only', action='store_true', help='仅生成 HTML，不调用浏览器打印 PDF')
-    parser.add_argument('--browser', help='指定 Edge/Chrome/Chromium 可执行文件路径')
-    args = parser.parse_args(argv)
-    file = build()
-    if not args.html_only:
-        print_pdf(file, args.browser)
-    print(file)
+    parser = argparse.ArgumentParser(description='更新图表和离线 HTML 预算工具，保留 LaTeX 正式论文')
+    # Keep previous HTML-only commands working.
+    parser.add_argument('--html-only', action='store_true', help=argparse.SUPPRESS)
+    parser.parse_args(argv)
+    print(build())
     return 0
 
 
 if __name__ == '__main__':
     raise SystemExit(main())
-
