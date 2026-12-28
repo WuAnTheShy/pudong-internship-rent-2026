@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浦东实习租房助手</title><!--STYLE--></head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="#find"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#00655c"/><path d="M8 19 20 9l12 10M12 17v14h16V17M20 18v13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="10" r="3.5" fill="#ffc776"/></svg>浦东实习租房助手</a>
+<nav><a href="#find">预算选房</a><a href="#estimate">估价与支出</a><a href="#study">数据分析</a><a href="#check">模型检验</a></nav>
+<button class="outline" id="case">论文案例 <span>↗</span></button>
+</div></header>
+<main class="wrap">
+<section id="find">
+<div class="hero">
+<div class="scene"><!--SCENE--></div>
+<div class="heroIn"><div class="eyebrow">上海 · 浦东新区　 /　2026 年 6 月整租挂牌</div>
+<h1>每月 <span id="hbudget">2,000</span> 元，怎么租？</h1>
+<div class="budgetbar"><label for="budget">每人月租上限</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月租上限"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
+<div id="quick"><button data-budget="1800">1,800 元</button><button data-budget="2000">2,000 元</button><button data-budget="2200">2,200 元</button><button data-budget="3000">3,000 元</button></div>
+<div class="hint" id="berror">仅计算房租，水电等附加费另计。预算最高可设为样本最高价 4,500 元。</div>
+</div></div>
+<div id="ways" class="pair"></div>
+<div class="box results">
+<div class="row between"><h2>挂牌查询 <small id="count"></small></h2><label class="switch"><input type="checkbox" id="within" checked>只看预算内</label></div>
+<div class="filters">
+<select id="region" aria-label="挂牌板块"></select>
+<select id="kind" aria-label="租住方式"><option value="">全部租住方式</option><option value="1">一居独住</option><option value="2">两居均摊</option></select>
+<input id="query" placeholder="搜索小区名称" type="search" aria-label="小区名称">
+<select id="sort" aria-label="排序"><option value="per">人均月租从低到高</option><option value="total">整套月租从低到高</option><option value="size">面积从大到小</option></select>
+<button class="link" id="reset">重置</button>
+</div>
+<div id="areas" class="row wraprow"></div><div class="tablewrap"><table><thead><tr><th>小区 / 板块</th><th>户型</th><th>面积</th><th>整套月租</th><th>人均月租</th><th>操作</th></tr></thead><tbody id="items"></tbody></table></div>
+<div id="pager" class="row between"><small id="range"></small><div class="row"><button id="prev" aria-label="上一页">‹</button><select id="page" aria-label="跳转页码"></select><button id="next" aria-label="下一页">›</button></div></div>
+<p class="note">个人租金按一居独住、两居两人均摊测算。挂牌记录来自安居客公开样本，可能存在相似房源，当前在租状态和实际成交价未知。</p>
+</div></section>
+<section id="estimate" hidden>
+<div class="heading"><div><div class="eyebrow">整套报价 · 个人预算</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
+<div class="row wraprow"><button id="sample">川沙案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
+<div class="cols">
+<div class="box"><h2>房源条件</h2><form id="features" class="form" onsubmit="return false">
+<label>挂牌板块<select id="market"></select></label>
+<label>整套户型<select id="rooms"><option value="1">一室一厅</option><option value="2">两室一厅</option></select></label>
+<label>建筑面积（㎡）<input id="area" type="number" step="any" required></label>
+<label>楼层<select id="floor"><option>低层</option><option>中层</option><option>高层</option><option>未标</option></select></label>
+<div class="wide tags"><label><input type="checkbox" id="elevator">电梯</label><label><input type="checkbox" id="metro">轨交</label><label><input type="checkbox" id="south">含南向</label></div></form>
+<p class="note">勾选广告中出现的标签。调整条件即可重新估价。</p>
+<label class="field">整套挂牌价（元 / 月，可留空）<input id="quote" type="number" min="1" max="999999" step="any" placeholder="未知时可用模型估价"></label>
+<div id="gap"></div>
+</div>
+<div class="box" id="output" aria-live="polite"></div>
+</div>
+<div class="box cash"><div class="row between wraprow"><h2>个人支出测算</h2><div class="toggle"><button id="actual">按挂牌价</button><button id="predicted">按模型估价</button></div></div>
+<form id="terms" class="form four" onsubmit="return false">
+<label>个人承担比例（%）<input id="share" type="number" min="0.01" max="100" step="any" value="50" required></label>
+<label>租期（月）<input id="months" type="number" min="1" max="120" value="3" required></label>
+<label>每人每月附加费（元）<input id="fee" type="number" min="0" max="99999" step="any" value="200" required></label>
+<label>押金（月租倍数）<input id="deposit" type="number" min="0" max="12" value="1" step="any" required></label></form>
+<div id="cost" aria-live="polite"></div>
+<div class="row between wraprow"><button class="link" id="recommend">查看同板块可选挂牌 →</button><button id="print">打印预算单</button></div>
+</div>
+</section>
+<section id="study" hidden>
+<div class="heading"><div><div class="eyebrow">安居客公开挂牌　 /　2026 年 6 月　 /　浦东新区</div><h1>面积大，月租就一定高吗？</h1><small>数据来自 China-rent-skills 的整租挂牌快照。广告价在 1,750 至 4,500 元之间，不能代表整个浦东市场。</small></div></div>
+<div class="cols evidence">
+<div class="box">
+<div class="row between wraprow"><h2>面积与整套月租</h2>
+<div class="toggle"><button data-type="0">全部</button><button data-type="1">一居</button><button data-type="2">两居</button></div></div>
+<div id="scatter"></div>
+<div class="tip" id="readout"></div>
+<p class="note">每个点对应一条广告，重叠处颜色较深。虚线是按全样本四分位距法得到的面积上界。相关系数描述线性关系，不能推断因果。</p>
+</div>
+<div class="box"><h2>从原始挂牌到建模样本</h2>
+<p class="note">核对原文后，1,262 条挂牌的月租、面积、户型均一致。下表各项可能重叠。</p>
+<div id="clean"></div>
+<h3>同一小区或同一地址放在同一组</h3>
+<p>花木 2 条、王港 1 条仅供查询。其余 1,259 条分成 334 组，按组留出 266 条用于测试。开发集含 764 条训练记录和 229 条验证记录。</p>
+</div></div>
+<div class="box"><div class="row between wraprow"><h2>复核清洗记录</h2><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option></select></div><div id="audit"></div></div>
+</section>
+<section id="check" hidden>
+<div class="heading"><div><div class="eyebrow">留出测试 · 67 个小区或地址组</div><h1>遇到新小区，估得准吗？</h1><small>1,262 条挂牌中，花木和王港的 3 条仅供查询。其余 1,259 条按小区或地址分组，993 条用于开发，266 条用于留出测试。</small></div></div>
+<div class="pair tests">
+<div class="box"><h2>估价与实际挂牌相差多少？</h2><p class="note">同一批 266 条留出房源，平均绝对误差越小越好。</p>
+<div id="errors"></div><h3>五轮五折分组交叉验证</h3><div id="folds"></div>
+</div>
+<div class="box"><h2>高报价提醒有多可靠？</h2><p class="note">高报价指整套月租 ≥ 4,000 元。下方仅模拟门槛变化，不修改估价页设置。</p>
+<div class="row between"><b>提醒门槛　<span id="cutval"></span></b><button class="link" data-cut="15">原门槛 15%</button><button class="link" data-cut="35">现用 35%</button></div>
+<input type="range" min="10" max="90" step="5" value="35" id="cut" aria-label="模拟提醒门槛">
+<div id="matrix"></div></div>
+</div>
+<div class="box"><div class="row between wraprow"><h2 id="exampleTitle"></h2><div class="row"><button id="other">换一套</button><button class="primary" id="inspect">查看估价 →</button></div></div><div id="example"></div></div>
+<div class="box"><h2>如何解释两个模型</h2><div class="pair"><div><h3>多元线性回归中的面积二次项</h3><p>令 A =（面积 − 50）/ 10，面积部分为 261.61 A − 51.12 A²。控制其他条件，40 到 50 ㎡ 的估价增量约 313 元，60 到 70 ㎡ 约 108 元。每多 10 ㎡ 的估价增量随起始面积变化。</p></div><div><h3>普通逻辑回归与 L2 对照</h3><p>在 993 条开发样本中，保持其他条件不变，模型把一居改为两居时，高报价概率平均增加约 11.21 个百分点。普通模型与 L2 对照的验证 Brier 分数为 0.2428、0.2413，差距很小，采用便于解释的普通模型。</p></div></div></div>
+<p class="note" id="limit"></p>
+</section>
+<footer>统计分析与建模　 /　上海浦东实习租房报价分析与高租金房源识别</footer>
+</main>
+<script type="application/json" id="data"><!--DATA--></script><!--SCRIPT-->
+</body></html>

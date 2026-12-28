@@ -145,17 +145,20 @@ class ProjectChecks(unittest.TestCase):
         from html.parser import HTMLParser
         class Payload(HTMLParser):
             def handle_starttag(self, tag, attrs):
-                self.active = tag=='script' and dict(attrs).get('id')=='payload'
+                self.active = tag=='script' and dict(attrs).get('id')=='data'
             def handle_data(self, data):
                 if getattr(self,'active',False):
                     self.value = json.loads(data)
         parser=Payload()
-        html = (REPORT/'研究报告与预算工具.html').read_text(encoding='utf-8')
+        html = (ROOT/'系统演示.html').read_text(encoding='utf-8')
         parser.feed(html)
         self.assertEqual(parser.value['model'],MODEL)
         self.assertEqual(len(parser.value['rows']),len(DATA))
         self.assertIn('普通逻辑回归', html)
-        self.assertIn('L2', html)
+        self.assertIn('分组交叉验证', html)
+        self.assertEqual(len(parser.value['folds']),25)
+        self.assertEqual(sum(x['area_flag'] for x in parser.value['rows']),38)
+        self.assertEqual(len(list(ROOT.glob('*.html'))),1)
 
     def test_latex_paper(self):
         paper = REPORT / '项目报告.pdf'

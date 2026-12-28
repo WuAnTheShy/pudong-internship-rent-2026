@@ -103,7 +103,7 @@
 \vspace{8pt}
 
 \noindent{\zihao{-5}\textbf{摘要}\quad
-本文基于 2026 年 6 月上海浦东的 1,262 条整租挂牌，考察实习生每人每月 2,000 元房租预算下的租房选择。926 条一居中仅 3 条满足独居预算，336 条两居中有 205 条在两人均摊后满足预算。按小区或地址对挂牌分组，以含面积二次项的多元回归估计整套月租，以普通逻辑回归识别月报价至少 4,000 元的挂牌。在 266 条留出挂牌上，月租平均绝对误差为 432.6 元，较分户型中位数基线降低 24.6\%。高报价识别的 ROC 曲线下面积（AUC）为 0.824。将提醒门槛从 15\% 提高到 35\% 后，106 条高报价中有 78 条被识别，误报减少 86 条，漏报增加 26 条。开发集五轮分组交叉验证中，每轮合并折外预测后，平均绝对误差均值为 438.8 元，AUC 均值为 0.653。月租模型增加面积二次项后，25 折中有 24 折的均方根误差下降。估价可用于初步比价，高报价提醒在不同小区间的表现波动较大，仍需跨月检验。}\par
+本文基于 2026 年 6 月上海浦东的 1,262 条整租挂牌，考察实习生每人每月 2,000 元房租预算下的租房选择。926 条一居中仅 3 条满足独居预算，336 条两居中有 205 条在两人均摊后满足预算。按小区或地址对挂牌分组，以含面积二次项的多元回归估计整套月租，以普通逻辑回归识别月报价至少 4,000 元的挂牌。在 266 条留出挂牌上，月租平均绝对误差为 432.6 元，较分户型中位数基线降低 24.6\%。高报价识别的 ROC 曲线下面积（AUC）为 0.824。将提醒门槛从 15\% 提高到 35\% 后，106 条高报价中有 78 条被识别，误报减少 86 条，漏报增加 26 条。在开发集上进行五轮五折分组交叉验证。在 25 次比较中，加入面积二次项的月租模型有 24 次取得了更低的均方根误差。每轮合并折外预测后，五轮平均绝对误差为 438.8 元，平均 AUC 为 0.653。估价可用于初步比价，高报价提醒在不同小区间的表现波动较大，仍需跨月检验。}\par
 
 \noindent{\zihao{-5}\textbf{关键词}\quad 整租挂牌\quad 特征价格模型\quad 逻辑回归\quad 分组交叉验证\quad 聚类稳健推断}\par
 
@@ -288,7 +288,7 @@
 \end{equation}
 设计矩阵 $X$ 含 18 列且满列秩，最小二乘估计为 $\widehat{\boldsymbol\beta}=(X^{\top}X)^{-1}X^{\top}\mathbf R$。去掉平方项即得到原扩展线性基准。交互模型在基准上增加 $A_iD_i$，基础模型只含截距、面积及户型。
 
-开发集五轮五折分组验证中，二次项模型在 25 折中的 24 折优于原模型，折均 RMSE 下降 54.71 元（第八节）。在原 764 条训练、229 条验证的划分下，RMSE 也由 624.4 降至 596.3 元。故用 993 条重新拟合二次项模型。原留出集结果已被查看，表~\ref{tab:reg} 用于同样本复核，需另做跨月验证。
+五轮五折分组交叉验证共进行 25 次比较，二次项模型有 24 次的 RMSE 更低，平均降低 54.71 元（第八节）。在原 764 条训练、229 条验证的划分下，RMSE 也由 624.4 降至 596.3 元。故用 993 条重新拟合二次项模型。原留出集结果已被查看，表~\ref{tab:reg} 用于同样本复核，需另做跨月验证。
 
 \begin{table}[H]
   \centering
@@ -581,7 +581,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 
 现用面积二次项模型在验证集和测试集上的 $R^2$ 分别为 0.093 和 0.411，逻辑回归的 AUC 分别为 0.640 和 0.824。一次划分难以说明换一批小区后还能达到怎样的表现。为模拟在未见小区核价，按小区或地址连通组划分验证折\textsuperscript{[8]}，在 993 条开发挂牌的 267 组中做五轮五折交叉验证，全程排除 67 个测试组。
 
-五轮随机种子依次为 2026 至 2030。每轮打乱组的顺序并分成五折，轮流用四折重新拟合、一折预测。每条挂牌每轮恰好得到一次折外预测。固定主模型的变量、4,000 元事件定义与 35\% 提醒门槛，评估这些选择给定时的表现。表~\ref{tab:cv} 先合并每轮的 993 条折外预测计算各指标，再汇总五轮结果。
+每轮将 267 个组随机分成五份，轮流用四份训练、一份验证。五轮分别使用随机种子 2026 至 2030 重新划分，每轮比较 5 次，共 25 次。每条挂牌每轮参与 4 次训练和 1 次验证。各轮均固定模型变量、4,000 元高报价标准与 35\% 提醒门槛。表~\ref{tab:cv} 先合并每轮的 993 条折外预测计算各指标，再汇总五轮结果。
 
 \begin{table}[H]
   \centering
@@ -612,23 +612,23 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
   \label{fig:cv}
 \end{figure}
 
-图~\ref{fig:cv} 中，单折 AUC 从 0.538 到 0.820。按轮合并后，即使最高的 0.690 也低于留出结果 0.824。35\% 门槛下，折外精确率均值仅为 45.1\%，即平均超过一半的提醒为误报。相比之下，五轮 MAE 均值与留出 MAE 仅差约 6 元。各轮反复使用同一批挂牌，标准差只描述划分波动，不能把 25 折当作相互独立的实验。
+图~\ref{fig:cv} 中，单折 AUC 从 0.538 到 0.820。按轮合并后，即使最高的 0.690 也低于留出结果 0.824。35\% 门槛下，折外精确率均值仅为 45.1\%，即平均超过一半的提醒为误报。相比之下，五轮 MAE 均值与留出 MAE 仅差约 6 元。各轮反复使用同一批挂牌，标准差只描述划分波动，这 25 次比较并不相互独立。
 
 \clearpage
 \subsection{非线性项与正则化回归的配对比较}
 
 现用月租模型在扩展线性基准上加入 $\beta_q A_i^2$。此时月租相对面积的局部斜率为 $(\beta_1+2\beta_q A_i)/10$ 元/平方米，允许面积的边际差额随面积改变。另比较户型与面积交互、岭回归（Ridge）和 Lasso。岭回归对斜率平方和施加惩罚，Lasso 惩罚斜率绝对值之和，可将部分系数压至零。两者均保留不受惩罚的截距。
 
-所有方案共用前述 25 个外层验证折。对于两种正则化回归，仅在各外层训练集内再做五折分组验证。每个内层训练折独立估计标准化参数，按内层平均 RMSE 最小选取惩罚强度，再用该外层训练集重新拟合并预测外层验证折。对全部开发集另行调参拟合时，Ridge 与 Lasso 的强度分别为 300 和 60，后者仅保留 5 个非零斜率。
+每次比较都用相同的训练组和验证组评估所有方案。对于两种正则化回归，仅在各外层训练集内再做五折分组验证。每个内层训练折独立估计标准化参数，按内层平均 RMSE 最小选取惩罚强度，再用该外层训练集重新拟合并预测外层验证折。对全部开发集另行调参拟合时，Ridge 与 Lasso 的强度分别为 300 和 60，后者仅保留 5 个非零斜率。
 
 \begin{table}[H]
   \centering
-  \caption{相同 25 折下的月租模型比较。差值为候选减去扩展线性回归，负值表示误差下降。}
+  \caption{五轮五折分组交叉验证的 25 次月租模型比较。差值为候选减去扩展线性回归，负值表示误差下降。}
   \label{tab:compare}
   \zihao{-5}
   \begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
     \toprule
-    模型 & MAE（元） & RMSE（元） & $R^2$ & RMSE 差值（元） & 改善折数 \\
+    模型 & MAE（元） & RMSE（元） & $R^2$ & RMSE 差值（元） & 改善次数 \\
     \midrule
     基础线性回归 & 504.07 & 594.70 & 0.120 & $+5.06$ & 9 \\
     扩展线性回归 & 486.60 & 589.65 & 0.133 & — & — \\
@@ -649,16 +649,16 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
   \label{fig:comparison}
 \end{figure}
 
-加入面积二次项后，25 折中有 24 折 RMSE 下降，平均降幅为 54.71 元，约占扩展线性回归折均 RMSE 的 9.3\%。全开发集上，$A_i^2$ 系数为 $-51.12$，聚类标准误为 6.27，95\% 区间为 $[-63.47,-38.77]$，$p<0.001$。负系数表示拟合曲线向下弯曲，可能与高价房源受筛选有关。二次项已用于估价，仍需在新月份复核。
+加入面积二次项后，25 次比较中有 24 次 RMSE 下降，仅第 2 轮第 3 折上升 0.14 元。平均降幅为 54.71 元，约为原模型的 9.3\%。全开发集上，$A_i^2$ 系数为 $-51.12$，聚类标准误为 6.27，95\% 区间为 $[-63.47,-38.77]$，$p<0.001$。负系数表示拟合曲线向下弯曲，可能与高价房源受筛选有关。二次项已用于估价，仍需在新月份复核。
 
 \clearpage
 \subsection{样本筛选的敏感性}
 
-在原有 25 折上，只改变每折用于拟合的挂牌，保留全部验证挂牌，避免通过剔除难预测的房源降低验证误差。面积异常、相似挂牌与 4,500 元上限三项标记在全样本中分别涉及 38、231 和 167 条。相似挂牌留一时，按小区或地址组、户型、面积、月租、楼层段与总楼层分组，每组保留原始行号最小者。
+沿用五轮五折的划分，每次只筛选训练挂牌，保留全部验证挂牌，避免通过剔除难预测的房源降低验证误差。面积异常、相似挂牌与 4,500 元上限三项标记在全样本中分别涉及 38、231 和 167 条。相似挂牌留一时，按小区或地址组、户型、面积、月租、楼层段与总楼层分组，每组保留原始行号最小者。
 
 \begin{table}[H]
   \centering
-  \caption{训练样本筛选对 25 折平均表现的影响。降幅为扩展回归减去面积二次项模型的 RMSE。}
+  \caption{训练样本筛选对 25 次验证平均表现的影响。降幅为扩展回归减去面积二次项模型的 RMSE。}
   \label{tab:sens}
   \zihao{-5}
   \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
@@ -675,7 +675,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
   \end{tabular*}
 \end{table}
 
-表~\ref{tab:sens} 的涉及条数按开发集统计。MAE 和 RMSE 来自面积二次项模型，AUC 和 Brier 来自普通逻辑回归。去掉面积异常值后 MAE 仅降低 1.68 元。去掉上限挂牌后 MAE 增加 7.98 元，AUC 下降 0.021。六种处理中，面积二次项均在至少 24 折降低 RMSE，平均降幅为 48.57 至 64.46 元。
+表~\ref{tab:sens} 的涉及条数按开发集统计。MAE 和 RMSE 来自面积二次项模型，AUC 和 Brier 来自普通逻辑回归。去掉面积异常值后 MAE 仅降低 1.68 元。去掉上限挂牌后 MAE 增加 7.98 元，AUC 下降 0.021。六种方案各比较 25 次。加入面积二次项后，每种方案至少有 24 次 RMSE 下降，平均降幅为 48.57 至 64.46 元。
 
 \subsection{模型优缺点与适用范围}
 
@@ -691,7 +691,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 \begin{list}{[\arabic{enumi}]}{\usecounter{enumi}\setlength{\leftmargin}{2.2em}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}}
   \item yuancaoyaoHW. \href{https://github.com/yuancaoyaoHW/China-rent-skills}{\textit{China-rent-skills}}. 上海浦东安居客整租数据集，\nolinkurl{anjuke_candidates_clean.csv}，版本 \texttt{9e2fd77}。
   \item NIST/SEMATECH. \href{https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm}{\textit{e-Handbook of Statistical Methods}, Section 7.1.6. What are outliers in the data?}
-  \item \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026}{浦东实习租房项目代码与结果表}。依次运行 \nolinkurl{code/train.py}、\nolinkurl{code/build_report.py} 与 \nolinkurl{code/run_analysis.py}，以 \nolinkurl{code/verify.py} 和 \nolinkurl{code/verify_analysis.py} 核验。在 \nolinkurl{report/latex/} 下用 XeLaTeX 或 Tectonic 编译正式报告。
+  \item \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026}{浦东实习租房项目代码与结果表}。依次运行 \nolinkurl{code/train.py}、\nolinkurl{code/build_report.py}、\nolinkurl{code/run_analysis.py} 与 \nolinkurl{code/build_demo.py}，以 \nolinkurl{code/verify.py} 和 \nolinkurl{code/verify_analysis.py} 核验。在 \nolinkurl{report/latex/} 下编译正式报告。
   \item Rosen S. Hedonic Prices and Implicit Markets: Product Differentiation in Pure Competition. \textit{Journal of Political Economy}, 1974, 82(1), 34--55. \href{https://doi.org/10.1086/260169}{doi:10.1086/260169}.
   \item 《回归分析》《广义线性回归》《其他回归模型》（第 3 至 5 页）与《数据预处理》课程讲义。
   \item scikit-learn Developers. \href{https://scikit-learn.org/stable/modules/classification_threshold.html}{\textit{Tuning the decision threshold for class prediction}}.
@@ -699,5 +699,4 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
   \item Roberts D R, Bahn V, Ciuti S, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. \textit{Ecography}, 2017, 40(8), 913--929. \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
 \end{list}
 }
-
 \end{document}

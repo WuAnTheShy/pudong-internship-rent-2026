@@ -11,3 +11,11 @@ __pycache__/
 *.fdb_latexmk
 *.synctex.gz
 *.xdv
+
+# Private team materials and rehearsal recordings
+/答辩材料/
+/code/team.json
+*.pptx
+*.mp4
+*.srt
+*.zip

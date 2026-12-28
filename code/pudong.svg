@@ -1,0 +1,31 @@
+<svg preserveAspectRatio="none" viewBox="0 0 650 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="陆家嘴天际线与黄浦江插画">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bce6e0"/><stop offset="1" stop-color="#fff3d8"/></linearGradient>
+<linearGradient id="sea" x2=".2" y2="1"><stop stop-color="#72c6bc"/><stop offset="1" stop-color="#168d89"/></linearGradient>
+<linearGradient id="glass" x2=".9" y2=".6"><stop stop-color="#92d3c9"/><stop offset=".6" stop-color="#218e91"/><stop offset="1" stop-color="#08646c"/></linearGradient>
+<linearGradient id="mist"><stop stop-color="#e2f3ef"/><stop offset=".42" stop-color="#e2f3ef" stop-opacity="0"/></linearGradient>
+<pattern id="wins" width="9" height="8" patternUnits="userSpaceOnUse"><path fill="#def2cf" opacity=".6" d="M2 1h4v2H2z"/></pattern>
+<pattern id="line" width="8" height="6" patternUnits="userSpaceOnUse"><path stroke="white" opacity=".45" d="M0 2h8"/></pattern>
+<g id="flat"><path d="M0 0h40v78H0z" fill="#29868a"/><path d="M40 0l12 7v71H40" fill="#116068"/><path d="M0 1h40v77H0" fill="url(#wins)"/><path d="M9 0v-6h24v6" fill="#24797c"/></g>
+<g id="tree"><circle r="12" fill="#0d7166"/><circle cx="-6" cy="-4" r="8" fill="#389c79"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h650v300H0z"/><circle cx="352" cy="113" r="70" fill="#ffcf8b"/><circle cx="352" cy="113" r="63" fill="#ffd79d"/>
+<g fill="#fffef3" opacity=".8"><path d="M110 107h164q-18-9-44-8-27-32-61-4-43-5-59 12M466 84h160q-16-8-43-8-27-32-50-3-42-5-67 11M292 131h122q-29-7-66-5z"/></g>
+<path fill="#a4d4ca" d="M0 215v-56h175v-23h36v40h23v-27h20v-25h25v52h37v-20h14v-17h14v-9h5v9h14v27h40v-67h22v80h48v-48h54v-20h38v63h31v-48h44v89z"/>
+<path fill="#6bb9b0" d="M0 215v-44h170v-14h23v34h35v-46h21v38h77v-17h31v-9h36v22h36v-28h42v44h61v-76h33v52h24v-26h41v-23h20v93z"/>
+<g transform="translate(285,0)" stroke="#176975">
+<path d="M0 27v103m-5 0L-9 206m9-87v87m5-76 4 76m-10-44-32 50m34-50 32 50" stroke-width="4"/><path d="M0 11v29" stroke-width="1.8"/>
+<g fill="#ef906a" stroke-width="2"><circle cy="73" r="7"/><circle cy="103" r="17"/><circle cy="166" r="26"/></g>
+<path d="M-18 102h36m-33 6h30m-42 56h54m-48 9h42" stroke-width="4"/><path d="M-10 96h20m-26 60h28" stroke="#ffe0a6" stroke-width="4"/></g>
+<path fill="#247e84" fill-rule="evenodd" d="M374 211l11-143h40l7 143zM390 75l3 19h23l3-19z"/><path fill="#69bcb3" d="M385 68l8 26-2 117h-17zM425 68l-9 26 2 117h14z"/>
+<path d="M390 98h28v113h-28z" fill="url(#line)"/>
+<path d="M438 211V112h6V89h5V77h5V64h4V46h3v18h5v13h5v12h5v23h6v99" fill="#308f90"/><path d="M438 211V112h6V89h5V77h5V64h5v147" fill="#8ed0bc"/><path d="M441 112h38v90h-38z" fill="url(#line)"/>
+<path fill="url(#glass)" d="M482 211q22-78 25-171 13-16 37-23 3 83 25 194z"/><path fill="#d1ebcc" opacity=".72" d="M507 40q15-15 37-23-23 19-37 23M507 40q26 96 9 163h-11q21-76 2-163"/><path d="M543 20q-12 107 13 183m-25-176q-13 110 11 177" fill="none" stroke="#78c8b9" stroke-width="2"/>
+<use href="#flat" x="195" y="151"/><use href="#flat" x="321" y="176"/><use href="#flat" x="555" y="147"/><use href="#flat" x="614" y="117"/>
+<path d="M285 217q75-57 133-13 73-44 123 0v13" fill="#fcf0ce"/><path d="M288 217q80-42 124-4 69-41 121 0v4" fill="#12676c"/>
+<g><use href="#tree" x="217" y="210"/><use href="#tree" x="236" y="204"/><use href="#tree" x="258" y="211"/><use href="#tree" x="274" y="209"/><use href="#tree" x="294" y="207"/><use href="#tree" x="376" y="213"/><use href="#tree" x="523" y="212"/><use href="#tree" x="541" y="207"/><use href="#tree" x="562" y="201"/><use href="#tree" x="585" y="206"/><use href="#tree" x="607" y="200"/><use href="#tree" x="630" y="201"/><use href="#tree" x="649" y="207"/></g>
+<path fill="#105656" d="M0 213h650v11H0z"/><path fill="#fff0b6" d="M0 216h650v3H0z"/><path fill="url(#sea)" d="M0 223h650v77H0z"/>
+<path d="M200 243h95m11-12h67m-54 9h66m-60 9h37m-76 13h89m-54 13h88m170-40h82m-185 52h97m-348-4h65M391 235h60m123 27h57" stroke="#fff5cc" opacity=".75" stroke-width="2"/>
+<path fill="#0d5058" d="M425 253h117l-16 13h-84z"/><path fill="#fff9dc" d="M445 251l10-12h60l16 12zm27-12v-8h25l10 8z"/><path stroke="#11626a" stroke-width="3" stroke-dasharray="6 4" d="M456 246h61"/><path d="M441 268h136l-41 4h-78z" fill="#d4ebcc"/>
+<g fill="none" stroke="#205b58" stroke-width="2" stroke-linecap="round"><path d="M196 69q7-2 12 5 5-8 13-8m-9-12q5-2 10 4 3-6 9-6M579 46q6-2 12 5 4-8 12-8"/></g>
+<path fill="url(#mist)" d="M0 0h650v300H0z"/></svg>
