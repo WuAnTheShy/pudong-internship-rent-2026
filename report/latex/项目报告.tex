@@ -710,7 +710,55 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 
 拿到报价后，应按实际分摊和附加费判断月支出是否超出预算，并单独核对首月现金需求。模型仅覆盖 2026 年 6 月浦东九个板块的样本价档。推广前需用新月份挂牌复核估价误差和分类表现。
 
-\noindent\textbf{复核与工具使用。} OpenAI Codex 辅助编程、复算与文字整理。训练、诊断与报告使用同一份分组数据，网页和命令行按相同系数估价。
+\section{项目总结与改进方向}
+\subsection{租金估价与个人预算的关系}
+
+高报价房源也可能符合个人预算。以两人均摊、每人月预算 2,000 元为例，样本中有 51 条两居挂牌恰好报 4,000 元，均达到高报价标准。只看房租时，这 51 条都符合预算。若每人每月还需预留 200 元，整套月租上限就降至 3,600 元。此时，336 条两居中符合预算的挂牌由 205 条降至 72 条，达标比例从 61.01\% 降至 21.43\%。
+
+在得知实际报价前，租客可以结合估价和提醒安排看房顺序。面积二次项回归给出整套月租的参考值，在 266 条留出挂牌上，平均绝对误差由 474.74 元降至 432.58 元。五轮分组验证的平均绝对误差为 438.81 元，与留出结果接近。普通逻辑回归则帮助租客决定优先核实哪些报价。它在留出集上的 AUC 为 0.824，五轮验证按轮合并折外预测后的平均 AUC 为 0.653，换一批小区后，提醒的可靠性可能下降。
+
+\clearpage
+\subsection{签约时的资金准备}
+
+核实房东报价后，租客可以在系统的“收藏对比”页比较付款方式。以川虹新苑月租 2,780 元的两居为例，两人均摊，每人每月另付 200 元附加费，押金为一个月房租。假设附加费按月付，不计中介费，两种付款方式下每人每月均支出 1,590 元，但签约时要准备的金额相差 2,780 元。
+
+\begin{table}[H]
+  \centering
+  \caption{川虹新苑两居的个人签约资金测算，单位为元。}
+  \label{tab:payment}
+  \zihao{-5}
+  \begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+    \toprule
+    付款方式 & 首期房租 & 首月附加费 & 可退押金 & 签约时需备资金 \\
+    \midrule
+    押一付一 & 1,390 & 200 & 1,390 & 2,980 \\
+    押一付三 & 4,170 & 200 & 1,390 & 5,760 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\subsection{后续验证与系统改进}
+
+\noindent\textbf{跨月检验模型。} 本次分析使用单月挂牌，选定提醒规则时也已查看过留出结果。后续应先固定回归系数、4,000 元高报价标准与 35\% 提醒门槛，再用其他月份的挂牌检验。对开发集中出现过和未出现过的小区分别报告月租 MAE、分类精确率和召回率，检查误差是否集中在新小区。
+
+\noindent\textbf{优先核查一居漏报。} 留出集中的 28 条漏报均为一居。后续可按户型和板块检查这些房源的装修、距地铁站的实际步行时间及租期要求。在开发集上比较统一门槛与分户型门槛，记录每少漏报一条会多误报几条，再用独立月份的数据判断是否值得调整。
+
+\noindent\textbf{让预算更接近签约支出。} 挂牌中未必写明能否短租以及服务费、中介费和押金退还条件。系统可将这些待确认事项列在收藏对比页，区分已核实的报价与租客自行估算的费用。对尚未确定的水电费，可按用户填写的上下限同时展示月支出范围和签约资金缺口。
+
+\section{AI 工具使用情况}
+
+本项目在研究过程中使用 OpenAI Codex 作为辅助工具，主要应用于以下方面：
+
+\begin{list}{\textbullet}{\setlength{\leftmargin}{1.7em}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}\setlength{\topsep}{3pt}}
+\item \textbf{资料查阅}：辅助检索相关研究文献，理解部分统计学概念及模型原理。
+\item \textbf{程序调试}：对 AI 辅助编写的部分代码进行调试，排查程序运行错误，检查数据处理逻辑及计算结果的一致性。
+\item \textbf{模型分析}：辅助比较不同建模方案，分析模型评价指标及改进效果。
+\item \textbf{文档整理}：辅助规范论文格式、润色文字表达及整理答辩材料。
+\end{list}
+
+项目的研究方向、预算情景设定及模型选择均结合课程所学知识、实际租房需求和实验结果进行综合判断。
+
+\noindent\textbf{视频制作。} \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/blob/main/video/pudong-rent-2026.mp4}{项目演示视频}的旁白在本地使用 OpenVoice V2 转换音色，保留原讲解内容。
 
 % ==================== 参考文献 ====================
 \section*{参考文献与数据来源}
@@ -732,18 +780,18 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 \toprule
 成员 & 岗位 & 职责与交付内容 & 计划占比\\
 \midrule
-魏世杰（组长） & 项目负责人 & 确定浦东整租房源的研究问题，制定进度计划，协调数据、模型与系统开发。汇总各部分成果，撰写并统校报告，核对论文与系统中的估价结果和提醒门槛。 & 25\%\\
+魏世杰（组长） & 项目负责人 & 确定实习租房的研究问题，制定进度计划，协调数据、模型与系统开发。汇总各部分成果，撰写并统校报告，核对论文与系统中的估价结果和提醒门槛。 & 25\%\\
 \addlinespace[3pt]
-吴语真 & 数据分析负责人 & 收集并清洗 1262 条浦东挂牌，核对缺失、重复与异常值，整理 1259 条建模样本。按户型和板块统计月租中位数与四分位数，绘制租金分布图和面积与月租散点图。 & 25\%\\
+吴语真 & 数据分析负责人 & 收集并清洗 1,262 条浦东挂牌，核对缺失、重复与异常值，整理 1,259 条建模样本。按户型和板块统计月租中位数与四分位数，绘制租金分布图和面积与月租散点图。 & 25\%\\
 \addlinespace[3pt]
 闫容浩 & 统计建模负责人 & 建立月租回归和高报价分类模型。用五轮五折分组验证比较不同回归方案，检验面积二次项的改进效果。评估分类模型的精确率与召回率，选择提醒门槛。 & 25\%\\
 \addlinespace[3pt]
-童文景 & 系统开发负责人 & 开发离线原型系统，接入月租估价和高报价提醒。测试挂牌分页、预算分摊和押金计算，准备从筛选房源到核算首月支出的系统演示。 & 25\%\\
+童文景 & 系统开发负责人 & 开发五页离线系统，接入月租估价和高报价提醒，测试挂牌分页、收藏对比、分摊及签约资金测算，核对系统与论文中的案例。 & 25\%\\
 \bottomrule
 \end{tabularx}\par}
-\noindent 工作量按四人均分安排。下表仅统计各账号直接提交的修改，不用提交次数衡量数据整理、分析、复核和演示准备等工作的投入。
+\noindent 四人的计划工作量各占 25\%。提交次数按 GitHub 作者账号统计，用于追溯项目进展，不能直接衡量线下分析、复核和演示准备所花的时间。
 \subsection*{GitHub 提交记录}
-\noindent 2026 年 12 月 21 日至 29 日，主分支共 31 次提交。统计截至 \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}。点击编号可查看改动。\par\smallskip
+\noindent 2026 年 12 月 21 日至 30 日，主分支截至视频发布（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/49d884791ae5ad8dd4e378f3b213aa7370e2d9f4}{\texttt{49d8847}}）共 39 次提交。计入本次论文修订后，共 40 次。点击编号可查看改动。\par\smallskip
 {\zihao{-5}\linespread{1.22}\selectfont
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.33}
@@ -751,18 +799,18 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 \toprule
 成员与账号 & 提交次数 & 主要改动 & 代表提交\\
 \midrule
-魏世杰\newline \texttt{WuAnTheShy} & 11 & 建立项目，接入普通逻辑回归与面积二次项，整合离线演示，补充相似挂牌留一对照和漏报案例。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}\\
+魏世杰\newline \texttt{WuAnTheShy} & 15 & 确定研究问题，整合回归估价和分类提醒，核对论文与系统案例，发布正式视频并统校报告。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/49d884791ae5ad8dd4e378f3b213aa7370e2d9f4}{\texttt{49d8847}}\\
 \addlinespace[3pt]
 吴语真\newline \texttt{5h1nnN} & 4 & 复算四档租房预算，核对临界挂牌数，联动附加费、选房筛选与个人支出，修正估价提示。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/30465e65b8389d5be46d340d5982440659108f15}{\texttt{30465e6}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/1ea99e80f67784a619d296a86f0ffa8bde046a6c}{\texttt{1ea99e8}}\\
 \addlinespace[3pt]
 闫容浩\newline \texttt{Yepiphany} & 7 & 补充回归诊断、分组验证、模型比较和敏感性分析，制作 10 张统计图并更新论文。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/f9527b0a2ecabfb68a33c241007ffe0440f59885}{\texttt{f9527b0}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/7f05218adc54fc9973e4c01bb87e5a55506a998e}{\texttt{7f05218}}\\
 \addlinespace[3pt]
-童文景\newline \texttt{Double-Cloth} & 9 & 完善数据和输入校验，检验网页与命令行估价的一致性，新增 LaTeX 论文及摘要。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8ea2bcc7869b73e181fea26fa362bd96ce526757}{\texttt{8ea2bcc}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8c0924810b4bbff7760efd04aef19f4274df93c5}{\texttt{8c09248}}\\
+童文景\newline \texttt{Double-Cloth} & 14 & 编排 LaTeX 论文，完善输入校验和估价一致性测试，将五页系统接入安居客样本并更新使用说明。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/214f7fbcda936451145c87d8b9f591b0b2668853}{\texttt{214f7fb}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/b4eb40f13f6e5b36b43acf7caeea74510c17a086}{\texttt{b4eb40f}}\\
 \bottomrule
 \end{tabularx}\par}
 
 \subsection*{从模型比较到系统更新}
 吴语真负责的面积与月租散点图展示了两类户型各自的报价分布。闫容浩用五轮五折分组交叉验证比较模型（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8a3f155b599aee81b5abc386dcc6bced41bb2dd5}{\texttt{8a3f155}}）。25 次比较中，有 24 次加入面积二次项后均方根误差下降。魏世杰将新模型同步到网页和命令行（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}），再用童文景编写的一致性测试核对两端估价。
 \subsection*{结果复核}
-在 67 个留出组的 266 条挂牌上，平均绝对误差由 474.74 元降至 432.58 元。13 项基础检查和 8 项分析检查均通过。浏览器测试覆盖全部挂牌的 106 页清单、相似挂牌留一后的分页与预算对照、川沙估价、张江高报价提醒和个人支出测算。
+网页与训练端逐条核对了 67 个留出组的 266 条挂牌，月租估价和高报价概率在数值精度内一致。13 项基础检查和 8 项统计分析检查均通过。浏览器测试覆盖 106 页挂牌、16 组预算情景、真实漏报案例、收藏对比和付款周期切换。
 \end{document}

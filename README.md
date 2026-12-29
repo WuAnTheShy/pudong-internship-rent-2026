@@ -6,7 +6,7 @@
 
 报价未知时，利用房源条件估计整套月租，提示可能达到高报价标准的房源。拿到报价后，根据个人承担比例、附加费和租期核算支出。4,000 元是训练集整套月租的第 75 百分位。个人预算可以自行设定，不影响模型估价或高报价概率。
 
-**[观看项目视频（4 分 45 秒）](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/video/pudong-rent-2026.mp4)** · [视频文件（MP4，27 MB）](video/pudong-rent-2026.mp4) · [下载离线系统](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/系统演示.html) · [阅读项目报告](report/项目报告.pdf) · [LaTeX 源码](report/latex/项目报告.tex)
+**[下载正式视频（4 分 45 秒，MP4，27 MB）](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/video/pudong-rent-2026.mp4)** · [视频文件页](video/pudong-rent-2026.mp4) · [下载离线系统](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/系统演示.html) · [阅读项目报告](report/项目报告.pdf) · [LaTeX 源码](report/latex/项目报告.tex)
 
 **预算示例**　项目比较每人每月 1,800、2,000、2,200 和 2,500 元四档预算。以两人平摊两居为例，每人每月预算 2,000 元时，附加费为 0 元和 200 元分别有 205 条和 72 条符合条件。若个人预算提高到 2,200 元并保留 200 元附加费，则有 205 条符合条件。
 
