@@ -1,4 +1,4 @@
-// Optional browser checks. Set PUDONG_BROWSER to a local Edge/Chromium executable.
+// 可用 PUDONG_BROWSER 指定本地 Edge 或 Chrome，复核离线页面。
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -14,7 +14,16 @@ const {pathToFileURL}=require('node:url');
  const get=s=>p.locator(s),text=s=>get(s).innerText(),click=s=>get(s).click();
  const nav=async id=>{await click('nav a[href="#'+id+'"]');await get('#'+id).waitFor()};
  const snap=async file=>{if(process.env.DEMO_PREVIEW)await p.screenshot({path:path.join(process.env.DEMO_PREVIEW,file+'.png')})};
- await p.goto(pathToFileURL(path.resolve(__dirname,'../系统演示.html')).href);
+ const url=pathToFileURL(path.resolve(__dirname,'../系统演示.html')).href;
+ p.on('console',m=>{if(['warning','error'].includes(m.type()))failed.push(m.text())});
+ await p.goto(url);
+ assert.equal(p.url(),url);
+ assert.match(await p.title(),/浦东租房/);
+ assert.match(await text('body'),/房源清单/);
+ assert.equal(await get('nav a').count(),5);
+ assert.match(await text('#snapshot'),/浦东 1,262/);
+ assert.match(await text('#source'),/安居客.*1,262/);
+ assert.equal(await get('#count').innerText(),'共 208 条');
  assert.deepEqual(await get('.way .big').allTextContents(),['3','205']);
  assert.match(await text('#count'),/208/);
  await snap('home');
@@ -22,7 +31,7 @@ const {pathToFileURL}=require('node:url');
  await click('#keepMode');
  assert.match(await text('#scope'),/1,129/);
  assert.equal(await get('#keepMode').getAttribute('aria-pressed'),'true');
- assert.match(await text('#ways'),/61.33%/);
+ assert.deepEqual(await get('.way .big').allTextContents(),['3','184']);
  for(const [budget,fee,one,two] of [[1800,0,2,65],[1800,200,0,19],[2000,0,3,184],[2000,200,2,65],[2200,0,3,240],[2200,200,3,184],[2500,0,88,300],[2500,200,6,300]]){
    await get('#budget').fill(String(budget));await get('#reserve').fill(String(fee));
    assert.deepEqual(await get('.way .big').allTextContents(),[String(one),String(two)]);
@@ -30,7 +39,7 @@ const {pathToFileURL}=require('node:url');
  }
  await get('#within').uncheck();
  assert.match(await text('#count'),/1,129/);assert.equal(await get('#page option').count(),95);
- await get('#page').selectOption('95');assert.equal(await get('#items tr').count(),1);
+ await get('#page').selectOption('95');assert.equal(await get('#items .listing').count(),1);
  await click('#allMode');assert.match(await text('#count'),/1,262/);
  await click('#keepMode');await click('#reset');
  assert.equal(await get('#allMode').getAttribute('aria-pressed'),'true');
@@ -39,9 +48,11 @@ const {pathToFileURL}=require('node:url');
  const res=await p.evaluate(()=>{
  const records=JSON.parse(document.getElementById('data').textContent);
  const test=records.rows.filter(r=>r.split==='测试');
+ if(records.rows.length!==1262||new Set(records.rows.map(r=>r.id)).size!==1262)throw Error('挂牌数或编号异常');
+ if(records.model.cutoff!==0.35||records.model.threshold!==4000)throw Error('高报价口径异常');
  let maxRent=0,maxProb=0;
  for(const r of test){
-  // Reproduce the held-out experiment even for its 18 m² row. The live estimator must reject it.
+  // 复现留出实验时包含 18 平方米记录，实时估价须拒绝该面积。
   const [lo,hi]=records.model.area_range;
   if(r.area_m2<lo||r.area_m2>hi){
     let rejected=false;
@@ -56,7 +67,7 @@ const {pathToFileURL}=require('node:url');
  });
  console.log(res);
  assert.equal(res.n,266);assert(res.maxRent<1e-5&&res.maxProb<1e-7);
- // Reproduce the four paper scenarios, including listings exactly on the limit.
+ // 逐档复核论文预算，含恰好达到上限的挂牌。
  for(const [budget,one,two] of [[1800,2,72],[2000,3,205],[2200,3,266],[2500,92,336]]){
    await get('#budget').fill(String(budget));
    assert.deepEqual(await get('.way .big').allTextContents(),[String(one),String(two)]);
@@ -77,7 +88,7 @@ const {pathToFileURL}=require('node:url');
  assert.match(await text('#count'),/74 条/);
  await click('[data-way="2"]');
  assert.match(await text('#count'),/72 条/);
- await get('#items button').first().click();
+ await get('#items [data-open]').first().click();
  assert.equal(await get('#fee').inputValue(),'200');
  await get('#quote').fill('3600');
  assert.match(await text('#cost'),/刚好用完预算/);
@@ -93,11 +104,11 @@ const {pathToFileURL}=require('node:url');
  assert.match(await text('#cost'),/每月超出 .*50.*3,500/);
  await click('#recommend');
  assert.equal(await get('#reserve').inputValue(),'250');
- assert.match(await text('#berror'),/1,750/);
+ assert.match(await text('#rentLimit'),/1,750/);
  assert.notEqual(await get('#region').inputValue(),'');
  await click('#reset');
  assert.equal(await get('#reserve').inputValue(),'0');
- await click('[data-way="1"]');assert.equal(await get('#items tr').count(),3);
+ await click('[data-way="1"]');assert.equal(await get('#items .listing').count(),3);
  await click('[data-way="2"]');assert.match(await text('#count'),/205/);
  await click('#reset');await get('#within').uncheck();
  assert.equal(await get('#page option').count(),106);
@@ -105,15 +116,15 @@ const {pathToFileURL}=require('node:url');
  const picker=document.getElementById('page'), ids=[];
  for(let i=1;i<=106;i++){
  picker.value=String(i);picker.dispatchEvent(new Event('change'));
- const buttons=document.querySelectorAll('#items button');
+ const buttons=document.querySelectorAll('#items [data-open]');
  if(buttons.length!==(i===106?2:12))throw Error('分页条数有误');
  buttons.forEach(b=>ids.push(b.dataset.open));
  }
  return new Set(ids).size;
  });
  assert.equal(n,1262);
- await get('#region').selectOption('花木');assert.equal(await get('#items tr').count(),2);
- await click('#items button:first-child >> nth=0');
+ await get('#region').selectOption('花木');assert.equal(await get('#items .listing').count(),2);
+ await click('#items [data-open] >> nth=0');
  assert.match(await text('#output'),/暂不估价/);assert(await get('#predicted').isDisabled());
  await get('#quote').fill('');
  assert.match(await text('#cost'),/请填写有效的整套挂牌价/);
@@ -123,7 +134,7 @@ const {pathToFileURL}=require('node:url');
  assert(await get('#print').isEnabled());
  await nav('find');await click('#reset');await get('#budget').fill('0');assert.match(await text('#items'),/没有匹配/);
  await click('[data-budget="2000"]');await get('#query').fill('川虹新苑');
- await get('#items button').first().click();
+ await get('#items [data-open]').first().click();
  assert.match(await text('#name'),/川虹新苑/);assert.equal(await get('#quote').inputValue(),'2780');
  assert.equal(await get('#fee').inputValue(),'0');
  await click('#case');
@@ -145,6 +156,10 @@ const {pathToFileURL}=require('node:url');
    assert.match(await text('#cost'),/2,200[\s\S]*6,600[\s\S]*4,200/);
  }
  await click('#predicted');assert.match(await text('#cost'),/按模型估价/);
+ await get('#fee').fill('100');
+ assert.match(await text('#cost'),/1,946\.5/);
+ assert.equal(await get('#quote').inputValue(),'4000');
+ await get('#fee').fill('200');
  await click('#tryPrice');await get('#quote').fill('3800');assert.match(await text('#cost'),/按手填报价/);
  assert.match(await text('#output'),/3,693/);assert.match(await text('#output'),/25\.4%/);
  assert.doesNotMatch(await text('#gap'),/属于漏报/);
@@ -167,9 +182,11 @@ const {pathToFileURL}=require('node:url');
  assert(await get('#print').isDisabled());await get('#quote').fill('5000');assert.match(await text('#cost'),/2,700/);
  await click('#restore');assert.equal(await get('#quote').inputValue(),'4000');
  await nav('find');await click('#reset');await get('#budget').fill('2900');await get('#reserve').fill('200');await get('#query').fill('川沙路3931号');
- await get('#items button').first().click();
+ await get('#items [data-open]').first().click();
+ assert.match(await text('#output'),/整套月租估价/);
+ assert.equal(await get('#quote').inputValue(),'1800');
  assert.match(await text('#origin'),/118/);assert.match(await text('#output'),/2,948\.84/);
- assert.match(await text('#gap'),/高 ¥1,148\.84/);assert.match(await text('#peers'),/4 条.*1,750.*2,300/);
+ assert.match(await text('#gap'),/高 ¥1,148\.84/);assert.match(await text('#peers'),/排除原记录后共 3 条.*1,750.*2,300/);
  assert.match(await text('#cost'),/2,000[\s\S]*6,000[\s\S]*3,800/);
  assert.match(await text('#cost'),/每月还剩 ¥900/);
  await click('#predicted');assert.match(await text('#cost'),/3,148\.84[\s\S]*9,446\.52[\s\S]*6,097\.68/);
@@ -245,10 +262,58 @@ const {pathToFileURL}=require('node:url');
  for(const [i,c] of ['0.382','0.331','0.036'].entries()){
    await click('[data-type="'+i+'"]'); assert((await text('#scatter')).includes(c))
  }
- for(const width of [375,768,1280]){
+ // 跨页面预算、首期现金、数据快照、收藏和历史记录。
+ await nav('find');await click('#reset');
+ await get('#region').selectOption('川沙');await click('[data-way="2"]');
+ await get('#budget').fill('2200');await get('#reserve').fill('200');
+ assert.match(await text('#count'),/共 43 条/);
+ await get('[data-open]').first().click();await get('#share').fill('60');await click('#recommend');
+ assert.equal(await get('#fraction').inputValue(),'60');
+ assert.equal(await get('#region').inputValue(),'川沙');assert.match(await text('#count'),/共 8 条/);
+ await get('[data-open]').first().click();assert.equal(await get('#share').inputValue(),'60');
+ await click('#case');await get('#cycle').selectOption('3');await get('#agency').fill('500');
+ await get('#capital').fill('8000');
+ assert.match(await text('#cost'),/2,200[\s\S]*7,100[\s\S]*8,700/);
+ assert.match(await text('#cost'),/还差 ¥700/);
+ await get('#months').fill('2');assert.match(await text('#cost'),/4,900[\s\S]*6,700/);
+ await click('#breakdown summary');await get('#bill input').first().fill('123.45');
+ await click('#applyBill');assert.equal(await get('#fee').inputValue(),'123.45');
+ await click('#case');await nav('find');await click('#reset');
+ for(let i=0;i<5;i++)await get('[data-save]').nth(i).click();
+ await click('#onlySaved');assert.match(await text('#count'),/共 5 条/);
+ await p.reload();await nav('compare');assert.equal(await get('[data-pick]:checked').count(),4);
+ await get('[data-pick]').last().click();assert.match(await text('#compareMessage'),/最多对比/);
+ assert.equal(await get('[data-pick]:checked').count(),4);
+ assert.match(await text('#comparison'),/川虹新苑/);
+ await get('#cycle').selectOption('3');assert.match(await text('#comparison'),/5,560/);
+ await snap('compare');
+ await click('#forget');assert.match(await text('#recent'),/没有浏览/);
+ await get('[data-remove]').first().click();assert.match(await text('#favCount'),/4 条/);
+ await click('#resetCompare');assert(await get('#compareBox').isHidden());
+ await nav('find');await get('#within').uncheck();
+ assert.equal(await text('#count'),'共 1,262 条');
+ await nav('study');await get('#marketRooms').selectOption('1');
+ await p.setViewportSize({width:320,height:854});
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+ await p.setViewportSize({width:1440,height:930});
+ assert.match(await text('#monthsChart'),/926/);
+ assert.match(await text('#pdCosts'),/205 条[\s\S]*72 条/);
+ await get('#pdBudget').selectOption('2200');
+ assert.match(await text('#pdCosts'),/266 条[\s\S]*205 条/);
+ await nav('check');
+ assert.match(await text('#rentComparison'),/474\.74[\s\S]*432\.58[\s\S]*0\.411/);
+ await click('#modelCheck summary');
+ assert.equal(await get('#candidates tbody tr').count(),6);
+ assert.match(await text('#candidates'),/534\.93[\s\S]*24 \/ 25/);
+ await nav('study');assert.match(await text('#overview'),/1,262/);
+ assert(await get('#towns [data-area]').count()>0);
+ await get('#towns [data-area="川沙"]').click();assert.equal(await get('#region').inputValue(),'川沙');
+ await nav('find');await click('#reset');
+ for(const width of [320,375,768,1024,1280,1536]){
  await p.setViewportSize({width,height:820});
- for(const name of ['find','estimate','check','study']){
+ for(const name of ['find','estimate','compare','check','study']){
  await nav(name);
+ if(name==='check')assert(await get('#rentComparison').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'模型主表溢出 '+width);
  if(name==='estimate'){
    await click('#misscase');assert.match(await text('#gap'),/28 条漏报/);
    if(width===375)await snap('small-missed');

@@ -1,6 +1,7 @@
-"""Build the portable, network-free rental demo from the current project outputs."""
+"""将论文数据、模型和前端打包成可离线使用的单文件网页。"""
 from budget_scenarios import representatives
 
+import base64
 import csv
 import json
 from pathlib import Path
@@ -35,19 +36,32 @@ def build():
         if r['similar']:
             r['first_row'] = first[r['source_row']]
             r['floors_total'] = int(float(x['floors_total'])) if x['floors_total'] else None
+        r['id'] = 'aj-' + x['listing_id']
         listings.append(r)
     folds = [[int(x['seed']), int(x['fold']),float(x['ols_rmse']),float(x['rmse'])]
              for x in rows('report/tables/model_folds.csv') if x['model']=='面积二次项']
     assert len(folds)==25 and len(test)==sum(x['split']=='测试' for x in listings)
     cv = rows('report/tables/cv_repeats.csv')
-    auc = load('report/tables/evaluation.json')['classification']['普通逻辑回归（完整变量）']['auc']
+    metrics = load('report/tables/evaluation.json')
+    selection = metrics['selection']
+    auc = metrics['classification'][selection['classification']]['auc']
+    scenarios = rows('report/tables/budget_scenarios.csv')
+    budgets = sorted({int(t['monthly_budget']) for t in scenarios})
+    fees = sorted({int(t['extra_per_person']) for t in scenarios})
+    comparison = rows('report/tables/model_comparison.csv')
+    regression = {k: metrics['regression'][k] for k in ('扩展线性回归', '面积二次项')}
     payload = dict(model=model, rows=listings, folds=folds, auc=auc,
+                   sample=metrics['sample'], splits=metrics['splits'], regression=regression,
+                   reference_cutoff=selection['original_f1_cutoff'], comparison=comparison,
+                   budgets=budgets, fees=fees, paper_quote=4000,
                    cv_auc=sum(float(t['auc']) for t in cv)/len(cv))
     read = lambda path: (CODE/path).read_text(encoding='utf-8')
     engine = read('application.js')
     html = read('demo.html.in').replace('<!--STYLE-->', '<style>'+read('demo.css')+'</style>')
-    html = html.replace('<!--SCENE-->',read('pudong.svg'))
-    html = html.replace('<!--SCRIPT-->','<script>'+engine+'\n'+read('demo.js')+'</script>')
+    html = html.replace('__MONTH__', '2026 年 6 月').replace('__MAIN_COUNT__', f'{len(listings):,}')
+    html = html.replace('__ROOM__', base64.b64encode((CODE/'room.jpg').read_bytes()).decode('ascii'))
+    scripts = [engine, read('finder.js'), read('demo.js'), read('insights.js')]
+    html = html.replace('<!--SCRIPT-->','<script>'+'\n'.join(scripts)+'</script>')
     html = html.replace('<!--DATA-->',json.dumps(payload,ensure_ascii=False,allow_nan=False,separators=(',',':')).replace('<',r'\u003c'))
     output = ROOT/'系统演示.html'
     output.write_text(html,encoding='utf-8')
