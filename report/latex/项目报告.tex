@@ -141,7 +141,7 @@
     搜索与实际板块 & 21 条搜索入口与广告标注的实际板块不一致。建模采用实际挂牌板块，保留搜索入口供回查。 \\
     楼层与设施标签 & 138 条未明示高/中/低楼层，单列“未标”。2 条总楼层缺失（仅用于核对）。电梯、轨交与含南朝向均取自标签末尾“整租”标记之后，记为 0/1。 \\
     相似挂牌记录 & 在同一小区或地址组内，户型、面积、月租、楼层段和总楼层均相同的挂牌共 231 条，涉及 98 个属性组合。缺少室号，无法确认是否为同一套房，主分析保留这些挂牌。 \\
-    异常值复核 & 按全样本 1.5 倍四分位距（IQR）检查\textsuperscript{[2]}，面积界限为 $15.6\text{--}86.0\text{ m}^2$，38 条高于上界，核对原文后保留并标记。月租界限无越界记录（0 条）。 \\
+    异常值复核 & 按全样本 1.5 倍四分位距（IQR）检查，面积界限为 $15.6\text{--}86.0\text{ m}^2$，38 条高于上界，核对原文后保留并标记。月租界限无越界记录（0 条）。 \\
     模型特征排除 & 剔除租金衍生列、搜索网址、链接与平台评分。面积按 $(\text{area}-50)/10$ 中心化并换算单位，板块与楼层采用哑变量编码。 \\
     \bottomrule
   \end{tabularx}
@@ -149,7 +149,7 @@
 
 同一套房可能由多家中介发布，同一栋楼也可能有条件相同的不同房源。以星海家园为例，5 条一居挂牌都写明面积 53.5 平方米、月租 4,300 元、位于 18 层楼的高层。若它们指向同一套房，逐条计数会放大该房源在统计和模型拟合中的权重。第 7 节比较两种计数方式，第 8 节检验训练样本变化对预测的影响。
 
-为避免同一小区或地址的挂牌跨集合出现，先用并查集连接规范化小区名或街道地址相同的挂牌。1,259 条建模记录形成 334 个连通组，涉及 335 个独立小区名。分组划分可降低信息泄漏风险，组内每条挂牌仍各计一次。随后按组随机划分样本\textsuperscript{[3]}，先留出 20\% 的组（随机种子 2026）作为留出测试集，再从剩余开发集（993 条）中按组划分 25\%（随机种子 2027）作为验证集，其余为训练集（表~\ref{tab:splits}）。高报价阈值取训练集月租的第 75 百分位，即 4,000 元/月。训练集中达到该阈值的样本占 34.6\%。
+为避免同一小区或地址的挂牌跨集合出现，先用并查集连接规范化小区名或街道地址相同的挂牌。1,259 条建模记录形成 334 个连通组，涉及 335 个独立小区名。分组划分可降低信息泄漏风险，组内每条挂牌仍各计一次。随后按组随机划分样本，先留出 20\% 的组（随机种子 2026）作为留出测试集，再从剩余开发集（993 条）中按组划分 25\%（随机种子 2027）作为验证集，其余为训练集（表~\ref{tab:splits}）。高报价阈值取训练集月租的第 75 百分位，即 4,000 元/月。训练集中达到该阈值的样本占 34.6\%。
 
 \begin{table}[H]
   \centering
@@ -257,7 +257,7 @@
 
 \subsection{自变量选择与编码}
 
-特征价格理论将住房视为面积、户型、区位和设施等属性的组合\textsuperscript{[4]}。在本研究中，同一面积可以对应不同的房间布局，同一户型也可能位于不同板块。将这些属性同时纳入，有助于区分房间数量、建筑面积与区位所关联的报价差异。由于缺少成交记录，模型估计的是挂牌样本内的条件差额。
+相同面积的住房可以有不同的房间布局，同一户型在不同板块的报价也有差异。因此，模型同时控制面积、户型、区位和设施等因素。Bracke 在伦敦中心城区的对数租金回归中同时纳入面积及其平方项\textsuperscript{[2]}。本研究沿用这一设定，以整套挂牌月租为因变量，考察面积增加时租金增幅如何变化。
 
 只使用在核价前可从广告中读取的属性。小区名和地址只用于分组，避免模型依赖已见小区。搜索价档、原文和平台评分可能直接或间接包含报价信息，故排除。表~\ref{tab:features} 给出两个主模型共用的 16 个解释变量，各设一个截距。月租模型另加入 $A_i^2$。
 
@@ -283,7 +283,7 @@
 \clearpage
 \subsection{最小二乘估计与模型选择}
 
-记整套月租为 $R_i$，板块、楼层段和标签分别记为 $\mathbf M_i$、$\mathbf F_i$ 和 $\mathbf T_i$。按课程第 11 章多项式回归方法，在第 9 章多元线性回归基础上加入面积平方项。模型对参数仍为线性，采用最小二乘法估计条件均值\textsuperscript{[5]}。
+记整套月租为 $R_i$，板块、楼层段和标签分别记为 $\mathbf M_i$、$\mathbf F_i$ 和 $\mathbf T_i$。按课程第 11 章多项式回归方法，在第 9 章多元线性回归基础上加入面积平方项。模型对参数仍为线性，采用最小二乘法估计条件均值。
 \begin{equation}
  R_i = \beta_0+\beta_1A_i+\beta_q A_i^2+\beta_2D_i+
  \mathbf M_i^{\top}\boldsymbol\gamma+\mathbf F_i^{\top}\boldsymbol\delta+
@@ -363,7 +363,7 @@
 
 \subsection{提醒门槛的选择}
 
-对 $\widehat p_i\geq t$ 的房源发出提醒\textsuperscript{[6]}。精确率 $P$ 指提醒中确属高报价的比例，召回率 $Q$ 指高报价中被提醒的比例。在验证集上从 10\% 到 90\% 每隔 5 个百分点取一个门槛，共比较 17 个门槛。最大化 $F_1=2PQ/(P+Q)$ 会选出 15\%，此时召回率为 92.9\%，精确率为 50.3\%。为兼顾两项指标，改为最大化 $\min(P,Q)$，并列时依次选 $F_1$ 较高、距 50\% 较近者。由此选得 35\%，对应精确率 51.4\%、召回率 56.6\%（图~\ref{fig:thresholds}）。
+对 $\widehat p_i\geq t$ 的房源发出提醒。精确率 $P$ 指提醒中确属高报价的比例，召回率 $Q$ 指高报价中被提醒的比例。在验证集上从 10\% 到 90\% 每隔 5 个百分点取一个门槛，共比较 17 个门槛。最大化 $F_1=2PQ/(P+Q)$ 会选出 15\%，此时召回率为 92.9\%，精确率为 50.3\%。为兼顾两项指标，改为最大化 $\min(P,Q)$，并列时依次选 $F_1$ 较高、距 50\% 较近者。由此选得 35\%，对应精确率 51.4\%、召回率 56.6\%（图~\ref{fig:thresholds}）。
 
 \begin{figure}[H]
   \centering
@@ -420,7 +420,7 @@
 
 \subsection{小区内相关与联合检验}
 
-同一小区的挂牌共享区位和配套，逐条独立计算标准误可能低估不确定性。两个主模型均用 993 条开发挂牌估计，按 267 个小区或地址组计算聚类稳健协方差，允许组内相关和异方差，假定不同组之间相互独立\textsuperscript{[7]}。单项系数以估计值除以聚类标准误，参照自由度为 266 的 $t$ 分布做双侧检验。下文的 $p$ 值未校正多重比较及模型筛选，供探索性解释。
+同一小区的挂牌共享区位和配套，逐条独立计算标准误可能低估不确定性。两个主模型均用 993 条开发挂牌估计，按 267 个小区或地址组计算聚类稳健协方差，允许组内相关和异方差，假定不同组之间相互独立。单项系数以估计值除以聚类标准误，参照自由度为 266 的 $t$ 分布做双侧检验。下文的 $p$ 值未校正多重比较及模型筛选，供探索性解释。
 
 检验各模型全部斜率为零的假设。月租模型的聚类 Wald $F(17,266)=36.67$，高报价模型的 $F(16,266)=5.81$，均有 $p<0.001$。月租模型开发集 $R^2=0.411$，调整后为 0.401。逻辑回归似然比统计量为 174.13，McFadden 伪 $R^2=0.134$，含义不同于租金方差解释比例。
 
@@ -604,7 +604,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 
 \subsection{五轮五折分组交叉验证}
 
-现用面积二次项模型在验证集和测试集上的 $R^2$ 分别为 0.093 和 0.411，逻辑回归的 AUC 分别为 0.640 和 0.824。一次划分难以说明换一批小区后还能达到怎样的表现。为模拟在未见小区核价，按小区或地址连通组划分验证折\textsuperscript{[8]}，在 993 条开发挂牌的 267 组中做五轮五折交叉验证，全程排除 67 个测试组。
+现用面积二次项模型在验证集和测试集上的 $R^2$ 分别为 0.093 和 0.411，逻辑回归的 AUC 分别为 0.640 和 0.824。一次划分难以说明换一批小区后还能达到怎样的表现。为模拟在未见小区核价，按小区或地址连通组划分验证折\textsuperscript{[3]}，在 993 条开发挂牌的 267 组中做五轮五折交叉验证，全程排除 67 个测试组。
 
 每轮将 267 个组随机分成五份，轮流用四份训练、一份验证。五轮分别使用随机种子 2026 至 2030 重新划分，每轮比较 5 次，共 25 次。每条挂牌每轮参与 4 次训练和 1 次验证。各轮均固定模型变量、4,000 元高报价标准与 35\% 提醒门槛。表~\ref{tab:cv} 先合并每轮的 993 条折外预测计算各指标，再汇总五轮结果。
 
@@ -716,12 +716,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 {\sloppy\zihao{-5}\linespread{1.22}\selectfont
 \begin{list}{[\arabic{enumi}]}{\usecounter{enumi}\setlength{\leftmargin}{2.2em}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}}
   \item yuancaoyaoHW. \href{https://github.com/yuancaoyaoHW/China-rent-skills}{\textit{China-rent-skills}}. 上海浦东安居客整租数据集，\nolinkurl{anjuke_candidates_clean.csv}，版本 \texttt{9e2fd77}。
-  \item NIST/SEMATECH. \href{https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm}{\textit{e-Handbook of Statistical Methods}, Section 7.1.6. What are outliers in the data?}
-  \item \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026}{浦东整租房源研究代码与结果表}。依次运行 \nolinkurl{code/train.py}、\nolinkurl{code/build_report.py}、\nolinkurl{code/run_analysis.py} 与 \nolinkurl{code/build_demo.py}，以 \nolinkurl{code/verify.py} 和 \nolinkurl{code/verify_analysis.py} 核验。在 \nolinkurl{report/latex/} 下编译正式报告。
-  \item Rosen S. Hedonic Prices and Implicit Markets: Product Differentiation in Pure Competition. \textit{Journal of Political Economy}, 1974, 82(1), 34--55. \href{https://doi.org/10.1086/260169}{doi:10.1086/260169}.
-  \item 《回归分析》《广义线性回归》《其他回归模型》（第 3 至 5 页）与《数据预处理》课程讲义。
-  \item scikit-learn Developers. \href{https://scikit-learn.org/stable/modules/classification_threshold.html}{\textit{Tuning the decision threshold for class prediction}}.
-  \item Cameron A C, Miller D L. A Practitioner's Guide to Cluster-Robust Inference. \textit{Journal of Human Resources}, 2015, 50(2), 317--372. \href{https://doi.org/10.3368/jhr.50.2.317}{doi:10.3368/jhr.50.2.317}.
+  \item Bracke P. \href{https://cep.lse.ac.uk/pubs/download/sercdp0127.pdf}{\textit{House Prices and Rents: Micro Evidence from a Matched Dataset in Central London}}. SERC Discussion Paper No.~127. London School of Economics and Political Science, 2013.
   \item Roberts D R, Bahn V, Ciuti S, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. \textit{Ecography}, 2017, 40(8), 913--929. \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
 \end{list}
 }
