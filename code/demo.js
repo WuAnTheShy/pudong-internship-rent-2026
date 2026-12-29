@@ -120,10 +120,20 @@ function cost(){
  if(!result)mode='actual';else if(!valid)mode='predicted';
  $('actual').classList.toggle('on',mode==='actual');$('predicted').classList.toggle('on',mode==='predicted');
  const mismatch=result&&((q>=model.threshold)!==result.high);
- $('gap').innerHTML=valid?`<div class="tip ${q>=model.threshold?'warn':''}">${q>=model.threshold?'挂牌价已达到高报价标准。':'挂牌价低于 4,000 元。'}${result?(Math.round(result.rent)===q?'与取整后的估价一致。':'比估价'+(Math.round(result.rent)>q?'低 ':'高 ')+money(Math.abs(q-Math.round(result.rent)))+'。'):''}${mismatch?'<br>'+(result.high?'模型提示高报价，但所填价格低于标准，属于误报。':'模型没有提醒，但所填价格已达标准，属于漏报。')+'请按实际报价做预算。':''}</div>`:($('quote').value?'请输入有效的正数挂牌价。':'未填挂牌价，有估价时按估价测算。');
- const rent=mode==='actual'?(valid?q:null):result.rent;
- if(rent==null||!$('terms').checkValidity()||($('quote').value!==''&&!valid)){
- $('cost').innerHTML='<p class="tip warn">请检查挂牌价、租期和费用。个人承担比例须大于 0 且不超过 100%，租期为 1 至 120 个整月。</p>';$('print').disabled=true;return}
+ if(valid){
+   $('gap').innerHTML=`<div class="tip ${q>=model.threshold?'warn':''}">${q>=model.threshold?'挂牌价已达到高报价标准。':'挂牌价低于 4,000 元。'}${result?(Math.round(result.rent)===q?'与取整后的估价一致。':'比估价'+(Math.round(result.rent)>q?'低 ':'高 ')+money(Math.abs(q-Math.round(result.rent)))+'。'):''}${mismatch?'<br>'+(result.high?'模型提示高报价，但所填价格低于标准，属于误报。':'模型没有提醒，但所填价格已达标准，属于漏报。')+'请按实际报价做预算。':''}</div>`;
+ }else{
+   const empty=$('quote').value===''&&!$('quote').validity.badInput;
+   $('gap').textContent=empty?(result?'未填挂牌价，按模型估价测算。':'当前房源无法估价。'):'请输入有效的正数挂牌价。';
+   if(!empty||!result){
+     $('cost').innerHTML='<p class="tip warn">请填写有效的整套挂牌价后计算预算。</p>';
+     $('print').disabled=true;
+     return;
+   }
+ }
+ const rent=mode==='actual'?q:result.rent;
+ if(!$('terms').checkValidity()){
+ $('cost').innerHTML='<p class="tip warn">请检查分摊比例、租期和费用。个人承担比例须大于 0 且不超过 100%，租期为 1 至 120 个整月。</p>';$('print').disabled=true;return}
  $('print').disabled=false;
  const part=num('share')/100,personal=part*rent,b=cap(),diff=personal-b;
  const c=expenses(rent,part,num('months'),num('fee'),num('deposit'));
