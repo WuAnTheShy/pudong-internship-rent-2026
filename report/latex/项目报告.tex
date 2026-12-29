@@ -97,6 +97,7 @@
 \begin{center}
   {\zihao{-2}\bfseries 上海浦东整租房源的租金评估与预算分析}\\[6pt]
   {\zihao{4}\kaishu 基于一居、两居整租挂牌数据的回归估价、分类提醒与预算测算}\\[10pt]
+  {\zihao{-4} 第 5 组\quad 组长 魏世杰\qquad 组员 吴语真、闫容浩、童文景}\\[6pt]
   {\zihao{-5} 统计分析与建模 \quad\textbar\quad 2026 年 6 月挂牌快照 \quad\textbar\quad 项目仓库\enspace \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026}{github.com/WuAnTheShy/pudong-internship-rent-2026}}
 \end{center}
 \noindent\rule{\linewidth}{0.8pt}
@@ -720,4 +721,48 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
   \item Roberts D R, Bahn V, Ciuti S, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. \textit{Ecography}, 2017, 40(8), 913--929. \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
 \end{list}
 }
+
+\clearpage
+\section*{附录\quad 第 5 组成员分工与协作记录}
+\subsection*{分工安排}
+{\zihao{-5}\linespread{1.22}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.33}
+\noindent\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+成员 & 岗位 & 职责与交付内容 & 计划占比\\
+\midrule
+魏世杰（组长） & 项目负责人 & 确定浦东整租房源的研究问题，制定进度计划，协调数据、模型与系统开发。汇总各部分成果，撰写并统校报告，核对论文与系统中的估价结果和提醒门槛。 & 25\%\\
+\addlinespace[3pt]
+吴语真 & 数据分析负责人 & 收集并清洗 1262 条浦东挂牌，核对缺失、重复与异常值，整理 1259 条建模样本。按户型和板块统计月租中位数与四分位数，绘制租金分布图和面积与月租散点图。 & 25\%\\
+\addlinespace[3pt]
+闫容浩 & 统计建模负责人 & 建立月租回归和高报价分类模型。用五轮五折分组验证比较不同回归方案，检验面积二次项的改进效果。评估分类模型的精确率与召回率，选择提醒门槛。 & 25\%\\
+\addlinespace[3pt]
+童文景 & 系统开发负责人 & 开发离线原型系统，接入月租估价和高报价提醒。测试挂牌分页、预算分摊和押金计算，准备从筛选房源到核算首月支出的系统演示。 & 25\%\\
+\bottomrule
+\end{tabularx}\par}
+\noindent 工作量按四人均分安排。下表仅统计各账号直接提交的修改，不用提交次数衡量数据整理、分析、复核和演示准备等工作的投入。
+\subsection*{GitHub 提交记录}
+\noindent 2026 年 12 月 21 日至 29 日，主分支共 31 次提交。统计截至 \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}。点击编号可查看改动。\par\smallskip
+{\zihao{-5}\linespread{1.22}\selectfont
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.33}
+\noindent\begin{tabularx}{\linewidth}{@{}p{2.45cm}c>{\raggedright\arraybackslash}Xp{1.65cm}@{}}
+\toprule
+成员与账号 & 提交次数 & 主要改动 & 代表提交\\
+\midrule
+魏世杰\newline \texttt{WuAnTheShy} & 11 & 建立项目，接入普通逻辑回归与面积二次项，整合离线演示，补充相似挂牌留一对照和漏报案例。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}\\
+\addlinespace[3pt]
+吴语真\newline \texttt{5h1nnN} & 4 & 复算四档租房预算，核对临界挂牌数，联动附加费、选房筛选与个人支出，修正估价提示。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/30465e65b8389d5be46d340d5982440659108f15}{\texttt{30465e6}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/1ea99e80f67784a619d296a86f0ffa8bde046a6c}{\texttt{1ea99e8}}\\
+\addlinespace[3pt]
+闫容浩\newline \texttt{Yepiphany} & 7 & 补充回归诊断、分组验证、模型比较和敏感性分析，制作 10 张统计图并更新论文。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/f9527b0a2ecabfb68a33c241007ffe0440f59885}{\texttt{f9527b0}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/7f05218adc54fc9973e4c01bb87e5a55506a998e}{\texttt{7f05218}}\\
+\addlinespace[3pt]
+童文景\newline \texttt{Double-Cloth} & 9 & 完善数据和输入校验，检验网页与命令行估价的一致性，新增 LaTeX 论文及摘要。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8ea2bcc7869b73e181fea26fa362bd96ce526757}{\texttt{8ea2bcc}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8c0924810b4bbff7760efd04aef19f4274df93c5}{\texttt{8c09248}}\\
+\bottomrule
+\end{tabularx}\par}
+
+\subsection*{从模型比较到系统更新}
+吴语真负责的面积与月租散点图展示了两类户型各自的报价分布。闫容浩用五轮五折分组交叉验证比较模型（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8a3f155b599aee81b5abc386dcc6bced41bb2dd5}{\texttt{8a3f155}}）。25 次比较中，有 24 次加入面积二次项后均方根误差下降。魏世杰将新模型同步到网页和命令行（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}），再用童文景编写的一致性测试核对两端估价。
+\subsection*{结果复核}
+在 67 个留出组的 266 条挂牌上，平均绝对误差由 474.74 元降至 432.58 元。13 项基础检查和 8 项分析检查均通过。浏览器测试覆盖全部挂牌的 106 页清单、相似挂牌留一后的分页与预算对照、川沙估价、张江高报价提醒和个人支出测算。
 \end{document}
