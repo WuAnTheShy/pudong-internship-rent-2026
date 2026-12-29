@@ -71,21 +71,43 @@ $('page').onchange=()=>flip(num('page'));$('prev').onclick=()=>flip(page-1);$('n
 $('items').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openRow(filtered[b.dataset.open])};
 const paper={market:'川沙',rooms:2,area_m2:65,floor_band:'中层',elevator:1,metro:1,south:1,rent:4000,community:'川沙两居室',split:'论文示例'};
 function openRow(r,move=true){
- current=r;mode='actual';
- $('name').textContent=r.community;
- $('origin').textContent=r===paper?'论文第 7.1 节 · 情景假设，挂牌价按 4,000 元计算':`${r.market} · 原始数据第 ${r.source_row} 行 · ${r.split==='仅描述'?'仅供查询与预算':r.split+'集'}`;
+ current=r;
+ $('months').value=3;$('fee').value=r===paper?200:$('reserve').value;$('deposit').value=1;
+ restoreRow();
+ if(move)go('estimate');
+}
+function restoreRow(){
+ const r=current;
  for(const key of ['market','rooms','elevator','south','metro']){
- if($(key).type==='checkbox')$(key).checked=Boolean(r[key]);else $(key).value=r[key];
+   if($(key).type==='checkbox')$(key).checked=Boolean(r[key]);else $(key).value=r[key];
  }
  $('area').value=r.area_m2;$('floor').value=r.floor_band;$('quote').value=r.rent;
- $('share').value=100/r.rooms;$('months').value=3;$('fee').value=r===paper?200:$('reserve').value;$('deposit').value=1;
- estimate();if(move)go('estimate');
+ $('share').value=100/r.rooms;mode='actual';estimate();
+}
+$('restore').onclick=()=>{
+ const sameLayout=num('rooms')===current.rooms,share=$('share').value;
+ restoreRow();
+ if(sameLayout){$('share').value=share;cost()}
+};
+function originalFeatures(){
+ return Object.entries(config()).every(([key,val])=>current[key]===val);
+}
+function describeQuote(valid){
+ const same=originalFeatures(),original=same&&valid&&num('quote')===current.rent;
+ const source=current===paper?'论文第 7.1 节 · 假设报价':`原表第 ${current.source_row} 行 · ${current.split==='仅描述'?'仅供查询与预算':current.split+'集'} · 广告报价`;
+ $('name').textContent=same?current.community:$('market').value+' · 自定义房源';
+ $('origin').textContent=same?`${current.market} · ${source} ${money(current.rent)}`:
+    `已修改房源条件。原房源“${current.community}”的 ${money(current.rent)} 不再用于测算。`;
+ $('restore').hidden=original;
+ $('quoteLabel').textContent=(original?(current===paper?'案例假设挂牌价':'原广告整套挂牌价'):'当前房源的整套报价')+'（元 / 月，可留空）';
+ return original?(current===paper?'案例挂牌价':'挂牌价'):'手填报价';
 }
 $('case').onclick=$('sample').onclick=()=>openRow(paper);
 $('highcase').onclick=()=>openRow(test.find(r=>r.market==='张江'&&r.rooms===2&&r.prob>=model.cutoff&&r.rent>=model.threshold));
 $('back').onclick=()=>go(lastView);
 $('recommend').onclick=()=>{
- if($('fee').checkValidity())$('reserve').value=$('fee').value;
+ if(!$('fee').reportValidity())return;
+ $('reserve').value=$('fee').value;
  $('region').value=$('market').value;$('kind').value='';$('query').value='';$('within').checked=true;refresh();go('find')};
 $('print').onclick=()=>window.print();
 $('area').min=model.area_range[0];$('area').max=model.area_range[1];
@@ -114,52 +136,81 @@ function estimate(){
  result=evaluateApartment(model,r);const s=result.support;
  let caution=(!s||r.area_m2<s.min||r.area_m2>s.max)?'该面积超出同板块、同户型的拟合范围。':'';
  if(r.area_m2>model.turning_area_m2)caution+='面积已超过曲线峰值 75.6 ㎡。样本有价格上限，曲线回落不能解释为大户型更便宜。';
- $('output').innerHTML=`<div class="grid2 kpis">${metric('整套月租估价',money(Math.round(result.rent)),'green')}${metric('月租达到 4,000 元的概率',pct(result.prob),result.high?'warn':'')}</div>
+ $('output').innerHTML=`<div class="grid2 kpis">${metric('整套月租估价',money(result.rent),'green')}${metric('月租达到 4,000 元的概率',pct(result.prob),result.high?'warn':'')}</div>
  <div class="tip ${result.high?'warn':''}">${result.high?'触发高报价提醒，建议先核实整套租金。':'未触发高报价提醒，仍需核实挂牌价。'}<br><small>普通逻辑回归 · 预测概率达到 35% 时提醒。</small></div>
  <h3>面积变化对估价的影响</h3><small>含面积二次项的多元线性回归 · 保持其余条件不变</small>
  ${curve(r,s)}<small>${r.market}同户型拟合样本 ${s?s.n:0} 条。留出集平均绝对误差约 433 元。</small>
  ${caution?'<div class="tip warn">'+caution+'请优先依据实际报价。</div>':''}`;
  }
+ $('peers').textContent=result?comparison(r):'';
  cost();
 }
+function comparison(r){
+ // 同板块、同户型、面积相差不超过 5 ㎡，包括符合条件的原挂牌。
+ const near=rows.filter(x=>x.market===r.market&&x.rooms===r.rooms&&Math.abs(x.area_m2-r.area_m2)<=5);
+ if(!near.length)return '同板块、同户型、面积相差不超过 5 ㎡ 的挂牌为 0 条，请另行核价。';
+ const prices=near.map(x=>x.rent),lo=Math.min(...prices),hi=Math.max(...prices);
+ const range=lo===hi?money(lo):money(lo)+' 至 '+money(hi);
+ return `${r.market}同户型、面积相差不超过 5 ㎡ 的挂牌共 ${near.length} 条，整套月租 ${range}。${near.includes(current)?'含原挂牌。':''}${result.rent>hi||result.rent<lo?'估价超出这组报价范围。模型按多个板块的数据拟合，个别房源可能偏差较大。':''}`;
+}
 function cost(){
- const valid=$('quote').value!==''&&$('quote').checkValidity(),q=num('quote');
- $('actual').disabled=!valid;$('predicted').disabled=!result;
- if(!result)mode='actual';else if(!valid)mode='predicted';
- $('actual').classList.toggle('on',mode==='actual');$('predicted').classList.toggle('on',mode==='predicted');
- const mismatch=result&&((q>=model.threshold)!==result.high);
- if(valid){
-   $('gap').innerHTML=`<div class="tip ${q>=model.threshold?'warn':''}">${q>=model.threshold?'挂牌价已达到高报价标准。':'挂牌价低于 4,000 元。'}${result?(Math.round(result.rent)===q?'与取整后的估价一致。':'比估价'+(Math.round(result.rent)>q?'低 ':'高 ')+money(Math.abs(q-Math.round(result.rent)))+'。'):''}${mismatch?'<br>'+(result.high?'模型提示高报价，但所填价格低于标准，属于误报。':'模型没有提醒，但所填价格已达标准，属于漏报。')+'请按实际报价做预算。':''}</div>`;
- }else{
-   const empty=$('quote').value===''&&!$('quote').validity.badInput;
-   $('gap').textContent=empty?(result?'未填挂牌价，按模型估价测算。':'当前房源无法估价。'):'请输入有效的正数挂牌价。';
-   if(!empty||!result){
-     $('cost').innerHTML='<p class="tip warn">请填写有效的整套挂牌价后计算预算。</p>';
-     $('print').disabled=true;
-     return;
-   }
+ const field=$('quote'),valid=field.value!==''&&field.checkValidity(),q=num('quote');
+ const invalid=field.validity.badInput||(!valid&&field.value!=='');
+ const label=describeQuote(valid);
+ // 价格在界面和预算中均以分为单位，模型检验仍使用未舍入的预测。
+ const predicted=result?Math.round(result.rent*100)/100:null;
+ if(!valid)mode=result?'predicted':null;
+ else if(!result||!mode)mode='actual';
+ for(const [id,title,value] of [['actual',valid&&label==='手填报价'?'按手填报价':'按挂牌价',valid?q:null],['predicted','按模型估价',predicted]]){
+   const btn=$(id);
+   btn.disabled=value===null;btn.classList.toggle('on',mode===id);btn.setAttribute('aria-pressed',String(mode===id));
+   btn.innerHTML=title+'<span>'+(value===null?(id==='actual'?'未填写':'暂不可用'):money(value))+'</span>';
  }
- const rent=mode==='actual'?q:result.rent;
- if(!$('terms').checkValidity()){
- $('cost').innerHTML='<p class="tip warn">请检查分摊比例、租期和费用。个人承担比例须大于 0 且不超过 100%，租期为 1 至 120 个整月。</p>';$('print').disabled=true;return}
+ const priceDiff=valid&&result?predicted-q:null;
+ const mismatch=valid&&result&&((q>=model.threshold)!==result.high);
+ let gap=valid?label+(q>=model.threshold?'已达到高报价标准。':'低于 4,000 元。'):'';
+ if(priceDiff!==null)gap+=Math.abs(priceDiff)<.005?'与模型估价一致。':`模型估价比${label}${priceDiff>0?'高':'低'} ${money(Math.abs(priceDiff))}。`;
+ if(mismatch)gap+=result.high?'模型发出提醒，属于误报。':'模型未发出提醒，属于漏报。';
+ if(invalid)gap='请输入有效的正数挂牌价（1–999,999 元）。'+(result?'也可以清空后使用模型估价。':'');
+ else if(!valid)gap=result?'未填写当前房源的报价，已切换为按模型估价测算。':'当前条件无法估价。请填写有效的整套挂牌价后计算预算。';
+ $('gap').innerHTML=`<div class="tip ${invalid||!result||mismatch||q>=model.threshold?'warn':''}">${gap}</div>`;
+ const rent=mode==='actual'?q:predicted;
+ const basis=mode==='actual'?label:'模型估价';
+ const note=mode==='actual'?'已知报价时优先用它做预算。模型只根据房源条件估算月租。':
+    valid?'当前按模型估价模拟。已知报价时，建议切回左侧报价。':'当前按新条件估算整套月租，拿到报价后可在上方填入。';
+ $('basis').textContent=invalid||rent===null?'暂无可用租金。':note;
+ if(rent===null||!$('terms').checkValidity()||invalid){
+   $('cost').innerHTML='<p class="tip warn">'+(invalid||rent===null?gap:'请检查租期和费用。个人承担比例须大于 0 且不超过 100%，租期为 1 至 120 个整月。')+'</p>';
+   $('print').disabled=true;return;
+ }
  $('print').disabled=false;
- const part=num('share')/100,personal=part*rent,b=cap();
+ const part=num('share')/100,personal=rent*part,b=cap();
  const c=expenses(rent,part,num('months'),num('fee'),num('deposit'));
- const diff=b===null?null:Math.round((c.monthly-b)*100)/100;
+ // 月预算已含附加费。筛选时扣一次，测算时直接比较个人总支出和原预算。
+ const diff=b===null?null:Math.round(c.monthly*100)-b*100;
  let balance='';
  if(b!==null){
    const remaining=b-num('fee');
    if(remaining<0)balance='附加费已超过个人月预算 '+money(-remaining)+'，请先调整附加费或预算。';
-   else if(diff>0)balance='每月超出 '+money(diff)+'。按当前分摊比例，整套月租上限为 '+money(Math.floor(remaining/part*100)/100)+'。';
-   else balance=diff===0?'含附加费后刚好用完预算。':'含附加费后每月还剩 '+money(-diff)+'。';
+   else if(diff>0)balance='每月超出 '+money(diff/100)+'。按当前分摊比例，整套月租上限为 '+money(Math.floor(remaining*100/part+1e-8)/100)+'。';
+   else balance=diff===0?'含附加费后刚好用完预算。':'含附加费后每月还剩 '+money(-diff/100)+'。';
+ }
+ if(priceDiff!==null&&Math.abs(priceDiff*part)>=.005){
+   $('basis').innerHTML=`<strong>按模型估价，每人每月比按${label}${priceDiff>0?'多':'少'} ${money(Math.abs(priceDiff)*part)}。</strong> ${note}`;
  }
  $('cost').innerHTML=`<div class="metrics">${metric('个人每月支出',money(c.monthly),'green')}${metric(num('months')+' 个月支出（不含押金）',money(c.period))}${metric('首月需备（含押金）',money(c.initial))}</div>
- <p>按${mode==='actual'?'挂牌价':'模型估价'} ${money(rent)} 计算，个人房租 ${money(personal)}，每月另付 ${money(num('fee'))}，可退押金 ${money(c.initial-c.monthly)}。</p>
+ <p>按${basis} ${money(rent)} × ${num('share')}% = 个人月租 ${money(personal)}，每月另付 ${money(num('fee'))}，可退押金 ${money(c.initial-c.monthly)}。</p>
  ${b===null?'':`<p class="tip ${diff>0?'warn':''}">个人月预算 ${money(b)}。${balance}</p>`}
  <p class="note">首月按支付一个月租金、当月附加费和押金计算。签约前请确认能否短租、实际通勤时间、中介费和水电计价。</p>`;
 }
-$('features').oninput=e=>{if(e.target.id==='rooms')$('share').value=100/num('rooms');$('name').textContent=$('market').value+' · 自定义房源';$('origin').textContent='已修改房源条件，请同时核对挂牌价和分摊比例。';estimate()};
-$('quote').oninput=()=>{mode='actual';if(num('quote')!==current.rent){$('name').textContent=$('market').value+' · 自定义房源';$('origin').textContent='按修改后的报价测算，原始数据保持不变。'}cost()};
+$('features').oninput=e=>{
+ if(e.target.id==='rooms')$('share').value=100/num('rooms');
+ // 原报价只对应原条件。变更房源时不得把旧价格当作新挂牌价。
+ const same=originalFeatures();
+ $('quote').value=same?current.rent:'';
+ mode=same?'actual':'predicted';estimate();
+};
+$('quote').oninput=()=>{mode='actual';cost()};
 $('terms').oninput=cost;
 for(const id of ['actual','predicted'])$(id).onclick=()=>{mode=id;cost()};
 function inspectModels(){
@@ -193,7 +244,7 @@ function example(){
  $('exampleTitle').textContent=labels[chosen]+'样本 · '+r.community;
  $('other').disabled=buckets[chosen].length<2;
  document.querySelectorAll('[data-cell]').forEach((x,i)=>x.classList.toggle('active',i===chosen));
- $('example').innerHTML=`<p>${r.market} · ${r.rooms} 室 1 厅 · ${r.area_m2} ㎡　｜　挂牌 ${money(r.rent)}，估价 ${money(Math.round(r.pred))}，高报价概率 ${pct(r.prob)}。</p>
+ $('example').innerHTML=`<p>${r.market} · ${r.rooms} 室 1 厅 · ${r.area_m2} ㎡　｜　挂牌 ${money(r.rent)}，估价 ${money(r.pred)}，高报价概率 ${pct(r.prob)}。</p>
  <p class="note">模拟门槛 ${num('cut')}%，${chosen<2?'触发':'未触发'}提醒。实际挂牌价${r.rent>=model.threshold?'达到':'未达到'} 4,000 元。估价页仍使用 35% 门槛。</p>`;
 }
 $('matrix').onclick=e=>{const b=e.target.closest('[data-cell]');if(b){chosen=Number(b.dataset.cell);pos=0;example();$('exampleTitle').scrollIntoView({block:'nearest'})}};
@@ -212,11 +263,17 @@ const checks=[
  ['同组相似挂牌','缺少室号，保留同组',r=>r.similar]
 ];
 $('clean').innerHTML=checks.map(([a,b,fn])=>`<div class="auditrow"><span>${a}</span><b>${rows.filter(fn).length} 条</b><small>${b}</small></div>`).join('');
+const reviewed=rows.map(r=>({r,flags:checks.flatMap(([name,,test],i)=>test(r)?[i]:[])}))
+ .sort((a,b)=>a.r.source_row-b.r.source_row);
 function audit(){
- const list=rows.filter(checks[num('flag')][2]);
- $('audit').innerHTML=`<p class="note">共 ${list.length} 条，以下列出原表前 5 条。</p><div class="tablewrap"><table><thead><tr><th>原表行号</th><th>小区</th><th>搜索板块</th><th>挂牌板块</th><th>面积</th><th>楼层</th><th>分组</th></tr></thead><tbody>${list.slice(0,5).map(r=>`<tr>${[r.source_row,r.community,r.search_area,r.market,r.area_m2+' ㎡',r.floor_band,r.group].map(v=>'<td>'+esc(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
+ const type=$('flag').value,size=$('auditSize').value;
+ const list=reviewed.filter(({flags})=>type==='all'||(type==='marked'?flags.length>0:flags.includes(Number(type))));
+ const visible=size==='all'?list:list.slice(0,Number(size));
+ const count=n=>n.toLocaleString('zh-CN');
+ $('audit').innerHTML=`<p class="note" role="status">共 ${count(list.length)} 条，已显示 ${count(visible.length)} 条。按原表行号排序，同一条挂牌的多个标记合并显示。</p>
+ <div class="tablewrap" tabindex="0" role="region" aria-label="清洗明细，可滚动查看"><table><thead><tr><th>原表行号</th><th>小区</th><th>核查标记</th><th>搜索板块</th><th>挂牌板块</th><th>面积</th><th>楼层</th><th>分组</th></tr></thead><tbody>${visible.map(({r,flags})=>`<tr>${[r.source_row,r.community,flags.map(i=>checks[i][0]).join('、')||'无',r.search_area,r.market,r.area_m2+' ㎡',r.floor_band,r.group].map((v,i)=>'<td'+(i===2?' class="flagText"':'')+'>'+esc(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-$('flag').onchange=audit;audit();
+$('flag').onchange=$('auditSize').onchange=audit;audit();
 function scatter(n){
  const sample=rows.filter(r=>!n||r.rooms===n), x=a=>65+(a-10)*4.5,y=v=>285-(v-1500)*.085;
  const meanX=avg(sample.map(r=>r.area_m2)),meanY=avg(sample.map(r=>r.rent));

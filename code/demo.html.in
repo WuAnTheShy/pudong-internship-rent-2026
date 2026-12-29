@@ -34,25 +34,26 @@
 </div>
 <div id="areas" class="row wraprow"></div><div class="tablewrap"><table><thead><tr><th>小区 / 板块</th><th>户型</th><th>面积</th><th>整套月租</th><th>人均月租</th><th>操作</th></tr></thead><tbody id="items"></tbody></table></div>
 <div id="pager" class="row between"><small id="range"></small><div class="row"><button id="prev" aria-label="上一页">‹</button><select id="page" aria-label="跳转页码"></select><button id="next" aria-label="下一页">›</button></div></div>
-<p class="note">个人租金按一居独住、两居两人均摊测算。挂牌记录来自安居客公开样本，可能存在相似房源，当前在租状态和实际成交价未知。</p>
+<p class="note">人均月租按一居独住、两居两人均摊计算。预算筛选另计每人每月附加费。挂牌记录来自安居客公开样本，可能存在相似房源，当前在租状态和实际成交价未知。</p>
 </div></section>
 <section id="estimate" hidden>
 <div class="heading"><div><div class="eyebrow">整套报价 · 个人预算</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
 <div class="row wraprow"><button id="sample">川沙案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
 <div class="cols">
-<div class="box"><h2>房源条件</h2><form id="features" class="form" onsubmit="return false">
+<div class="box"><div class="row between wraprow"><h2>房源条件</h2><button class="link" id="restore" hidden>恢复原房源和报价</button></div><form id="features" class="form" onsubmit="return false">
 <label>挂牌板块<select id="market"></select></label>
 <label>整套户型<select id="rooms"><option value="1">一室一厅</option><option value="2">两室一厅</option></select></label>
 <label>建筑面积（㎡）<input id="area" type="number" step="any" required></label>
 <label>楼层<select id="floor"><option>低层</option><option>中层</option><option>高层</option><option>未标</option></select></label>
 <div class="wide tags"><label><input type="checkbox" id="elevator">电梯</label><label><input type="checkbox" id="metro">轨交</label><label><input type="checkbox" id="south">含南向</label></div></form>
-<p class="note">勾选广告中出现的标签。调整条件即可重新估价。</p>
-<label class="field">整套挂牌价（元 / 月，可留空）<input id="quote" type="number" min="1" max="999999" step="any" placeholder="未知时可用模型估价"></label>
-<div id="gap"></div>
+<p class="note">修改条件后按新房源估价，原报价不再沿用。</p>
+<label class="field"><span id="quoteLabel">整套挂牌价（元 / 月，可留空）</span><input id="quote" type="number" min="1" max="999999" step="any" placeholder="已有新报价可填入，未知请留空"></label>
+<div id="gap" aria-live="polite"></div><div id="peers" class="note"></div>
 </div>
 <div class="box" id="output" aria-live="polite"></div>
 </div>
-<div class="box cash"><div class="row between wraprow"><h2>个人支出测算</h2><div class="toggle"><button id="actual">按挂牌价</button><button id="predicted">按模型估价</button></div></div>
+<div class="box cash"><div class="row between wraprow"><h2>个人支出测算</h2><div class="toggle" role="group" aria-label="支出测算采用的整套月租"><button id="actual">按挂牌价</button><button id="predicted">按模型估价</button></div></div>
+<div id="basis" aria-live="polite"></div>
 <form id="terms" class="form four" onsubmit="return false">
 <label>个人承担比例（%）<input id="share" type="number" min="0.01" max="100" step="any" value="50" required></label>
 <label>租期（月）<input id="months" type="number" min="1" max="120" value="3" required></label>
@@ -78,7 +79,9 @@
 <h3>同一小区或同一地址放在同一组</h3>
 <p>花木 2 条、王港 1 条仅供查询。其余 1,259 条分成 334 组，按组留出 266 条用于测试。开发集含 764 条训练记录和 229 条验证记录。</p>
 </div></div>
-<div class="box"><div class="row between wraprow"><h2>复核清洗记录</h2><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option></select></div><div id="audit"></div></div>
+<div class="box"><div class="row between wraprow"><h2>复核清洗记录</h2><div class="row wraprow auditfilters"><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option><option value="marked">全部有标记的挂牌</option><option value="all">全部挂牌（含无标记）</option></select>
+<select id="auditSize" aria-label="清洗记录显示数量"><option value="5">前 5 条</option><option value="25">前 25 条</option><option value="all">显示全部</option></select></div></div>
+<div id="audit"></div></div></div>
 </section>
 <section id="check" hidden>
 <div class="heading"><div><div class="eyebrow">留出测试 · 67 个小区或地址组</div><h1>遇到新小区，估得准吗？</h1><small>1,262 条挂牌中，花木和王港的 3 条仅供查询。其余 1,259 条按小区或地址分组，993 条用于开发，266 条用于留出测试。</small></div></div>

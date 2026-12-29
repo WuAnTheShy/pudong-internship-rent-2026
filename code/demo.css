@@ -80,3 +80,32 @@ footer{text-align:center;padding:14px 0 30px}.empty{text-align:center!important;
 .auditrow b{color:var(--teal)}.evidence{grid-template-columns:1.25fr 1fr}
 @media(max-width:900px){.evidence,#check .box .pair{grid-template-columns:1fr}nav{gap:14px}}
 @media(max-width:640px){nav{gap:3px;font-size:13px}#audit td,#audit th{display:table-cell;white-space:nowrap}#audit td:first-child{min-width:0}.auditrow{font-size:12px}}
+
+/* 两种整套月租的来源和选中状态 */
+.cash .toggle button.on:hover:not(:disabled){background:#005c53;color:white}
+.cash .toggle button span{display:block;font-size:15px}
+.cash .toggle button{min-width:134px;line-height:1.45}
+#basis{margin:12px 0 0;color:var(--muted);font-size:14px}
+#basis strong{color:var(--teal)}
+#gap:empty,#peers:empty{display:none}
+#peers{font-size:13px}
+#restore{font-size:14px}
+#cost .metric b{overflow-wrap:anywhere}
+/* 展开时保留表头，窄屏可在表格内横向查看全部列 */
+#audit .tablewrap{max-height:62vh;overflow:auto;margin-top:10px}
+#audit th{position:sticky;top:0;z-index:1}
+#audit td,#audit th{padding:10px 12px}
+#audit td:nth-child(5){font-weight:400}
+#audit td:last-child,#audit th:last-child{text-align:left}
+#audit .flagText{color:var(--teal);white-space:normal;min-width:144px}
+#audit .tablewrap:focus-visible{outline-offset:-2px}
+@media(max-width:640px){
+ .cash .toggle{width:100%}.cash .toggle button{min-width:0;flex:1}
+ .auditfilters{width:100%}.auditfilters select{padding:7px 5px;font-size:13px}
+ #flag{flex:1}#auditSize{flex:none}
+ .cash .metrics{grid-template-columns:1fr}
+ .cash .metric{flex-direction:row;align-items:center;justify-content:space-between;padding:4px}
+ .cash .metric b{text-align:right}
+}
+
+.cash .toggle button{transition:none}
