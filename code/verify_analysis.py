@@ -41,6 +41,37 @@ class AnalysisChecks(unittest.TestCase):
         self.assertEqual(scenarios.loc[(2000, 0, 2), 'at_limit'], 51)
         self.assertEqual(scenarios.loc[(2000, 200, 2), 'affordable'], 72)
 
+    def test_similarity_budget(self):
+        from train import PROCESSED
+        from budget_scenarios import representatives
+        import csv
+        with PROCESSED.open(encoding='utf-8-sig', newline='') as f:
+            rows = list(csv.DictReader(f))
+        df = pd.read_csv(PROCESSED).sort_values('source_row')
+        key = ['group', 'rooms', 'area_m2', 'rent', 'floor_band', 'floors_total']
+        kept = df.drop_duplicates(key, keep='first')
+        first = df.groupby(key, dropna=False).source_row.transform('min')
+        self.assertEqual(representatives(rows[::-1]), dict(zip(df.source_row, first)))
+        self.assertTrue(df.same_attributes.equals(df.duplicated(key, keep=False)))
+        self.assertFalse(df.group.isna().any())
+        self.assertEqual(df.groupby('group').split.nunique().max(), 1)
+        self.assertEqual((len(df), df.same_attributes.sum(), kept.same_attributes.sum(),
+                          len(kept), len(df)-len(kept)), (1262, 231, 98, 1129, 133))
+        self.assertEqual((df.rent.median(), kept.rent.median()), (3700, 3700))
+        idx = ['monthly_budget','extra_per_person','rooms']
+        ref = table('budget_scenarios').set_index(idx)
+        comp = table('budget_similarity').set_index(idx)
+        pd.testing.assert_frame_equal(ref, comp[ref.columns])
+        for (limit, fee, rooms), row in comp.iterrows():
+            sample = kept.loc[kept.rooms == rooms, 'rent']
+            spending = sample / rooms + fee
+            fraction = (spending <= limit).mean()
+            self.assertEqual(row.kept_listings, len(sample))
+            self.assertEqual(row.kept_affordable, (spending <= limit).sum())
+            self.assertEqual(row.kept_at_limit, (spending == limit).sum())
+            self.assertAlmostEqual(row.kept_affordable_pct, 100*fraction, places=2)
+            self.assertAlmostEqual(row.change_pp, 100*(fraction-row.affordable/row.listings), places=2)
+
     def test_ols(self):
         dev = development()
         est, info = table('regression_summary'), stats('ols_diagnostics')

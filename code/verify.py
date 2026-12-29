@@ -166,7 +166,7 @@ class ProjectChecks(unittest.TestCase):
         source = (REPORT / 'latex' / '项目报告.tex').read_text(encoding='utf-8')
         pdf = PdfReader(paper)
         self.assertIn('LaTeX', pdf.metadata.creator or '')
-        self.assertEqual(pdf.metadata.title, '上海浦东实习租房报价分析与高租金房源识别')
+        self.assertEqual(pdf.metadata.title, '上海浦东整租房源的租金评估与预算分析')
         sections = [entry.title for entry in pdf.outline if hasattr(entry, 'title')]
         for topic in ('整套月租回归估计', '高报价识别', '模型诊断', '交叉验证'):
             self.assertIn(topic, source)

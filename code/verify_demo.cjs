@@ -18,6 +18,24 @@ const {pathToFileURL}=require('node:url');
  assert.deepEqual(await get('.way .big').allTextContents(),['3','205']);
  assert.match(await text('#count'),/208/);
  await snap('home');
+ const initialEstimate=await get('#estimate').textContent();
+ await click('#keepMode');
+ assert.match(await text('#scope'),/1,129/);
+ assert.equal(await get('#keepMode').getAttribute('aria-pressed'),'true');
+ assert.match(await text('#ways'),/61.33%/);
+ for(const [budget,fee,one,two] of [[1800,0,2,65],[1800,200,0,19],[2000,0,3,184],[2000,200,2,65],[2200,0,3,240],[2200,200,3,184],[2500,0,88,300],[2500,200,6,300]]){
+   await get('#budget').fill(String(budget));await get('#reserve').fill(String(fee));
+   assert.deepEqual(await get('.way .big').allTextContents(),[String(one),String(two)]);
+   assert.equal(await text('#count'),'共 '+(one+two)+' 条');
+ }
+ await get('#within').uncheck();
+ assert.match(await text('#count'),/1,129/);assert.equal(await get('#page option').count(),95);
+ await get('#page').selectOption('95');assert.equal(await get('#items tr').count(),1);
+ await click('#allMode');assert.match(await text('#count'),/1,262/);
+ await click('#keepMode');await click('#reset');
+ assert.equal(await get('#allMode').getAttribute('aria-pressed'),'true');
+ assert.equal(await get('#estimate').textContent(),initialEstimate);
+ assert.deepEqual(await get('.way .big').allTextContents(),['3','205']);
  const res=await p.evaluate(()=>{
  const records=JSON.parse(document.getElementById('data').textContent);
  const test=records.rows.filter(r=>r.split==='测试');
@@ -111,11 +129,25 @@ const {pathToFileURL}=require('node:url');
  await click('#case');
  assert.equal(await get('#fee').inputValue(),'200');
  assert.match(await text('#output'),/3,693/);assert.match(await text('#output'),/25\.4%/);
- assert.match(await text('#gap'),/漏报/);
+ assert.equal(await get('#quote').inputValue(),'4000');
+ assert(await get('#quote').isHidden());
+ assert.match(await text('#casePrice'),/论文设定.*\n?[\s\S]*4,000[\s\S]*无需填写/);
+ assert.match(await text('#gap'),/不计入测试集/);
+ assert.match(await text('#actual'),/按案例报价/);
  assert.match(await text('#cost'),/2,200[\s\S]*6,600[\s\S]*4,200/);
  await snap('costs');
+ // 同一套房的估价和分类结果不随个人预算变化。
+ const paperPrediction=await text('#output');
+ for(const b of [1800,2200,2500,2000]){
+   await nav('find');await click('[data-budget="'+b+'"]');await click('#case');
+   assert.equal(await text('#output'),paperPrediction);
+   assert((await text('#cost')).includes('个人月预算 ¥'+b.toLocaleString('en-US')));
+   assert.match(await text('#cost'),/2,200[\s\S]*6,600[\s\S]*4,200/);
+ }
  await click('#predicted');assert.match(await text('#cost'),/按模型估价/);
- await get('#quote').fill('3800');assert.match(await text('#cost'),/按手填报价/);
+ await click('#tryPrice');await get('#quote').fill('3800');assert.match(await text('#cost'),/按手填报价/);
+ assert.match(await text('#output'),/3,693/);assert.match(await text('#output'),/25\.4%/);
+ assert.doesNotMatch(await text('#gap'),/属于漏报/);
  await get('#area').fill('80');assert.match(await text('#output'),/75\.6/);
  assert.equal(await get('#quote').inputValue(),'');
  assert(await get('#actual').isDisabled());assert.match(await text('#cost'),/按模型估价/);
@@ -159,6 +191,24 @@ const {pathToFileURL}=require('node:url');
  await get('#rooms').selectOption('2');assert.equal(await get('#share').inputValue(),'50');
  assert.equal(await get('#quote').inputValue(),'');
  await get('#share').fill('0');assert(await get('#print').isDisabled());
+ await click('#misscase');
+ assert.equal(await text('#misscase'),'真实漏报案例');
+ assert.match(await text('#name'),/恒生万鹂广场/);
+ assert.match(await text('#origin'),/唐镇.*1113.*测试集/);
+ assert.match(await text('#output'),/3,134\.84[\s\S]*27\.4%[\s\S]*未触发/);
+ assert.equal(await get('#quote').inputValue(),'4500');assert(await get('#quote').isHidden());
+ assert.match(await text('#casePrice'),/原广告[\s\S]*4,500/);
+ assert.match(await text('#gap'),/漏报.*4,000.*27\.4%.*35%.*28 条漏报/);
+ assert.match(await text('#cost'),/按挂牌价 ¥4,500/);
+ await snap('missed');
+ await click('#tryPrice');await get('#quote').fill('3000');
+ assert.doesNotMatch(await text('#gap'),/漏报/);assert.match(await text('#cost'),/按手填报价/);
+ await click('#restore');assert(await get('#quote').isHidden());assert.match(await text('#gap'),/28 条漏报/);
+ await get('#area').fill('42');
+ assert.equal(await get('#quote').inputValue(),'');assert(await get('#quote').isVisible());
+ assert.doesNotMatch(await text('#gap'),/漏报/);assert.match(await text('#cost'),/按模型估价/);
+ await click('#case');assert.match(await text('#name'),/川沙两居室/);
+ assert.equal(await get('#share').inputValue(),'50');assert(await get('#quote').isHidden());
  await click('#highcase');assert.match(await text('#output'),/触发高报价提醒/);
  await nav('check');
  assert.equal(await get('[data-fold]').count(),25);assert.equal(await get('[data-fold].warn').count(),1);
@@ -169,6 +219,17 @@ const {pathToFileURL}=require('node:url');
  await click('#inspect');assert.match(await text('#gap'),/漏报/);
  await click('#back');await get('#check').waitFor();
  await nav('study');
+ assert.match(await text('#compareRows'),/205 \/ 336（61\.01%）/);
+ assert.match(await text('#compareRows'),/184 \/ 300（61\.33%）/);
+ assert.match(await text('#compareRows'),/65 \/ 300（21\.67%）/);
+ assert.match(await text('#similarRule'),/98 个组合/);
+ await get('#compareBudget').selectOption('2200');assert.match(await text('#compareSummary'),/0\.83 个百分点/);
+ await get('#compareBudget').selectOption('2000');
+ if(process.env.DEMO_PREVIEW)await get('#similarity').screenshot({path:path.join(process.env.DEMO_PREVIEW,'comparison.png')});
+ await click('#showSimilar');
+ assert.equal(await get('#audit tbody tr').count(),231);
+ assert.equal(await get('#audit tbody tr').filter({hasText:'（保留）'}).count(),98);
+ await get('#flag').selectOption('0');await get('#auditSize').selectOption('5');
  assert.deepEqual(await get('.auditrow b').allTextContents(),['38 条','138 条','21 条','150 条','231 条']);
  assert.equal(await get('#audit tbody tr').count(),5);
  await get('#auditSize').selectOption('all');
@@ -188,12 +249,17 @@ const {pathToFileURL}=require('node:url');
  await p.setViewportSize({width,height:820});
  for(const name of ['find','estimate','check','study']){
  await nav(name);
+ if(name==='estimate'){
+   await click('#misscase');assert.match(await text('#gap'),/28 条漏报/);
+   if(width===375)await snap('small-missed');
+   await click('#case');assert(await get('#casePrice').isVisible());
+ }
  if(width===375)await snap('small-'+name);
  const sw=await p.evaluate(()=>document.documentElement.scrollWidth);
  assert(sw<=width,'页面水平溢出 '+name+' '+width+' '+sw);
  }
  }
  assert.deepEqual(network,[]);assert.deepEqual(failed,[]);
- console.log('PASS: offline, predictions, paging, 16 budget scenarios, quote reset, audit rows, thresholds, printing and responsive layout.');
+ console.log('PASS: offline, predictions, paging, 16 budget scenarios under both counting rules, paper and held-out cases, quote reset, audit rows, thresholds, printing and responsive layout.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

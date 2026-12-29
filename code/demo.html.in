@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>浦东实习租房助手</title><!--STYLE--></head>
+<title>浦东整租选房助手</title><!--STYLE--></head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="#find"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#00655c"/><path d="M8 19 20 9l12 10M12 17v14h16V17M20 18v13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="10" r="3.5" fill="#ffc776"/></svg>浦东实习租房助手</a>
+<a class="brand" href="#find"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#00655c"/><path d="M8 19 20 9l12 10M12 17v14h16V17M20 18v13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="10" r="3.5" fill="#ffc776"/></svg>浦东整租选房助手</a>
 <nav><a href="#find">预算选房</a><a href="#estimate">估价与支出</a><a href="#study">数据分析</a><a href="#check">模型检验</a></nav>
 <button class="outline" id="case">论文案例 <span>↗</span></button>
 </div></header>
@@ -12,16 +12,20 @@
 <section id="find">
 <div class="hero">
 <div class="scene"><!--SCENE--></div>
-<div class="heroIn"><div class="eyebrow">上海 · 浦东新区　 /　2026 年 6 月整租挂牌</div>
-<h1>每月 <span id="hbudget">2,000</span> 元，怎么租？</h1>
-<div class="budgetbar"><label for="budget">每人月预算</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月预算"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
-<div id="quick"><button data-budget="1800">1,800 元</button><button data-budget="2000">2,000 元</button><button data-budget="2200">2,200 元</button><button data-budget="3000">3,000 元</button></div>
+<div class="heroIn"><div class="eyebrow">上海浦东　 /　2026 年 6 月一居、两居整租挂牌</div>
+<h1>整套月租评估与个人预算</h1>
+<p class="intro">按个人预算选房，或<a href="#estimate">估算整套月租并查看高报价提醒</a>。</p>
+<div class="budgetbar"><label for="budget">每人月预算（元）</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月预算"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
+<div id="quick"><button data-budget="1800">1,800 元</button><button data-budget="2000">2,000 元</button><button data-budget="2200">2,200 元</button><button data-budget="2500">2,500 元</button></div>
 <div class="budgetbar">
 <label for="reserve">每人每月附加费（元）</label>
 <input type="number" id="reserve" step="any" min="0" max="99999" value="0" required>
 </div>
 <div class="hint" id="berror" aria-live="polite"></div>
 </div></div>
+<div class="row between wraprow budgetMode">
+<div class="toggle" role="group" aria-label="预算统计口径"><button id="allMode" aria-pressed="true" class="on">全部挂牌</button><button id="keepMode" aria-pressed="false">相似挂牌留一</button></div>
+<small id="scope" role="status"></small></div>
 <div id="ways" class="pair"></div>
 <div class="box results">
 <div class="row between"><h2>挂牌查询 <small id="count"></small></h2><label class="switch"><input type="checkbox" id="within" checked>只看预算内</label></div>
@@ -37,8 +41,8 @@
 <p class="note">人均月租按一居独住、两居两人均摊计算。预算筛选另计每人每月附加费。挂牌记录来自安居客公开样本，可能存在相似房源，当前在租状态和实际成交价未知。</p>
 </div></section>
 <section id="estimate" hidden>
-<div class="heading"><div><div class="eyebrow">整套报价 · 个人预算</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
-<div class="row wraprow"><button id="sample">川沙案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
+<div class="heading"><div><div class="eyebrow">整套月租估价 · 高报价提醒 · 个人支出</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
+<div class="row wraprow"><button id="misscase">真实漏报案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
 <div class="cols">
 <div class="box"><div class="row between wraprow"><h2>房源条件</h2><button class="link" id="restore" hidden>恢复原房源和报价</button></div><form id="features" class="form" onsubmit="return false">
 <label>挂牌板块<select id="market"></select></label>
@@ -47,7 +51,11 @@
 <label>楼层<select id="floor"><option>低层</option><option>中层</option><option>高层</option><option>未标</option></select></label>
 <div class="wide tags"><label><input type="checkbox" id="elevator">电梯</label><label><input type="checkbox" id="metro">轨交</label><label><input type="checkbox" id="south">含南向</label></div></form>
 <p class="note">修改条件后按新房源估价，原报价不再沿用。</p>
-<label class="field"><span id="quoteLabel">整套挂牌价（元 / 月，可留空）</span><input id="quote" type="number" min="1" max="999999" step="any" placeholder="已有新报价可填入，未知请留空"></label>
+<div id="casePrice" hidden>
+<div class="row between wraprow"><div><small id="priceSource"></small><strong id="fixedPrice"></strong></div>
+<button id="tryPrice" class="link" aria-controls="quoteEditor">试算其他报价</button></div>
+<p id="pricePurpose" class="note"></p></div>
+<label class="field" id="quoteEditor"><span id="quoteLabel">整套挂牌价（元 / 月，可留空）</span><input id="quote" type="number" min="1" max="999999" step="any" placeholder="已有新报价可填入，未知请留空"></label>
 <div id="gap" aria-live="polite"></div><div id="peers" class="note"></div>
 </div>
 <div class="box" id="output" aria-live="polite"></div>
@@ -79,7 +87,17 @@
 <h3>同一小区或同一地址放在同一组</h3>
 <p>花木 2 条、王港 1 条仅供查询。其余 1,259 条分成 334 组，按组留出 266 条用于测试。开发集含 764 条训练记录和 229 条验证记录。</p>
 </div></div>
-<div class="box"><div class="row between wraprow"><h2>复核清洗记录</h2><div class="row wraprow auditfilters"><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option><option value="marked">全部有标记的挂牌</option><option value="all">全部挂牌（含无标记）</option></select>
+<div class="box" id="similarity">
+<div class="row between wraprow"><h2>相似挂牌对预算结果的影响</h2>
+<label>每人月预算 <select id="compareBudget"><option value="1800">1,800 元</option><option value="2000" selected>2,000 元</option><option value="2200">2,200 元</option><option value="2500">2,500 元</option></select></label></div>
+<p id="similarRule"></p>
+<p class="note">按小区或地址分组划分训练集、验证集和测试集，能防止同组挂牌跨集合出现。如果一套房多次挂牌，它在组内仍会被多次计入。下表仅改变预算统计方式，主模型和预测结果保持不变。</p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="全部板块的预算对比，可横向滚动"><table id="similarBudget">
+<thead><tr><th>租住方式</th><th>每人月附加费</th><th>全部挂牌</th><th>相似挂牌留一</th><th>占比变化</th></tr></thead><tbody id="compareRows"></tbody></table></div>
+<p class="note">统计全部板块，独立于找房筛选。各列显示预算内条数 / 该户型总条数（占比）。占比变化按未取整的比例计算。</p>
+<div class="row between wraprow"><strong id="compareSummary" role="status"></strong><button id="showSimilar" class="link">查看相似挂牌明细 ↓</button></div>
+</div>
+<div class="box" id="auditPanel"><div class="row between wraprow"><h2>复核清洗记录</h2><div class="row wraprow auditfilters"><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option><option value="marked">全部有标记的挂牌</option><option value="all">全部挂牌（含无标记）</option></select>
 <select id="auditSize" aria-label="清洗记录显示数量"><option value="5">前 5 条</option><option value="25">前 25 条</option><option value="all">显示全部</option></select></div></div>
 <div id="audit"></div></div></div>
 </section>
@@ -98,7 +116,7 @@
 <div class="box"><h2>如何解释两个模型</h2><div class="pair"><div><h3>多元线性回归中的面积二次项</h3><p>令 A =（面积 − 50）/ 10，面积部分为 261.61 A − 51.12 A²。控制其他条件，40 到 50 ㎡ 的估价增量约 313 元，60 到 70 ㎡ 约 108 元。每多 10 ㎡ 的估价增量随起始面积变化。</p></div><div><h3>普通逻辑回归与 L2 对照</h3><p>在 993 条开发样本中，保持其他条件不变，模型把一居改为两居时，高报价概率平均增加约 11.21 个百分点。普通模型与 L2 对照的验证 Brier 分数为 0.2428、0.2413，差距很小，采用便于解释的普通模型。</p></div></div></div>
 <p class="note" id="limit"></p>
 </section>
-<footer>统计分析与建模　 /　上海浦东实习租房报价分析与高租金房源识别</footer>
+<footer>统计分析与建模　 /　上海浦东整租房源的租金评估与预算分析</footer>
 </main>
 <script type="application/json" id="data"><!--DATA--></script><!--SCRIPT-->
 </body></html>

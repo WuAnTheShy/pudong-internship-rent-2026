@@ -109,3 +109,23 @@ footer{text-align:center;padding:14px 0 30px}.empty{text-align:center!important;
 }
 
 .cash .toggle button{transition:none}
+
+#casePrice{margin-top:15px;padding-top:13px;border-top:1px solid var(--border)}
+#fixedPrice{display:block;color:var(--ink);font-size:22px}
+#pricePurpose{margin:4px 0 0}
+#misscase[aria-pressed=true],#case[aria-pressed=true]{border-color:var(--teal);background:var(--soft);color:var(--teal)}
+
+.heroIn h1{font-size:clamp(23px,2.65vw,37px);margin-bottom:8px;letter-spacing:-.7px}
+.heroIn .intro{font-size:14px;max-width:425px;margin-bottom:16px;color:var(--muted)}
+.intro a{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.heroIn .intro{font-size:13px;margin-bottom:9px}.heroIn .eyebrow{letter-spacing:.4px}}
+.budgetMode{margin:0 0 14px;gap:8px 14px}
+.budgetMode .toggle button{padding:7px 14px}
+#similarity p{max-width:90em}
+#similarity .tablewrap{margin:15px 0 8px}
+#similarBudget td,#similarBudget th{display:table-cell;white-space:nowrap;text-align:right;padding:12px;min-width:0;font-weight:400}
+#similarBudget td:first-child,#similarBudget th:first-child{text-align:left}
+#similarBudget td:nth-child(4),#compareSummary{color:var(--teal);font-weight:600}
+#similarity .tablewrap:focus-visible{outline-offset:-2px}
+#auditPanel{scroll-margin-top:12px}
+@media(max-width:640px){#similarBudget td,#similarBudget th{padding:9px 7px;font-size:13px}.budgetMode small{font-size:12px}}
