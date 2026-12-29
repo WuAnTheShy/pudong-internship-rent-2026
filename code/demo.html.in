@@ -14,9 +14,13 @@
 <div class="scene"><!--SCENE--></div>
 <div class="heroIn"><div class="eyebrow">上海 · 浦东新区　 /　2026 年 6 月整租挂牌</div>
 <h1>每月 <span id="hbudget">2,000</span> 元，怎么租？</h1>
-<div class="budgetbar"><label for="budget">每人月租上限</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月租上限"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
+<div class="budgetbar"><label for="budget">每人月预算</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月预算"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
 <div id="quick"><button data-budget="1800">1,800 元</button><button data-budget="2000">2,000 元</button><button data-budget="2200">2,200 元</button><button data-budget="3000">3,000 元</button></div>
-<div class="hint" id="berror">仅计算房租，水电等附加费另计。预算最高可设为样本最高价 4,500 元。</div>
+<div class="budgetbar">
+<label for="reserve">每人每月附加费（元）</label>
+<input type="number" id="reserve" step="any" min="0" max="99999" value="0" required>
+</div>
+<div class="hint" id="berror" aria-live="polite"></div>
 </div></div>
 <div id="ways" class="pair"></div>
 <div class="box results">

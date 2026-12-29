@@ -25,6 +25,7 @@ h2{font-size:21px}h3{font-size:17px;margin:20px 0 10px}
 .money{background:white;padding:5px 11px;gap:3px;border:1px solid #bbd8d2;border-radius:8px;font-weight:bold}
 .money input{width:64px;padding:0;border:0;font-size:17px;background:transparent}
 .budgetbar{max-width:423px;gap:16px}.budgetbar label{white-space:nowrap;font-size:14px}
+#reserve{width:100px;padding:5px 10px}
 #quick{margin:15px 0 12px;gap:8px}#quick button{white-space:nowrap;padding:6px 14px;font-size:13px;background:#ffffffad;border-color:#bad8d1;border-radius:24px}#quick button.on,#quick .on:hover{background:#00695e;color:white}
 .hint,.note,small,footer{font-size:13px;line-height:1.65;color:var(--muted);font-weight:400}
 .pair,.cols,.form,.four,.metrics,.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cols{grid-template-columns:.92fr 1.12fr}

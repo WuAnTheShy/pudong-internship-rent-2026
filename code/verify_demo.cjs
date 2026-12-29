@@ -38,6 +38,32 @@ const {pathToFileURL}=require('node:url');
  });
  console.log(res);
  assert.equal(res.n,266);assert(res.maxRent<1e-5&&res.maxProb<1e-7);
+ // Reproduce the four paper scenarios, including listings exactly on the limit.
+ for(const [budget,one,two] of [[1800,2,72],[2000,3,205],[2200,3,266],[2500,92,336]]){
+   await get('#budget').fill(String(budget));
+   assert.deepEqual(await get('.way .big').allTextContents(),[String(one),String(two)]);
+ }
+ await click('[data-budget="2000"]');
+ await get('#reserve').fill('2001');
+ assert.match(await text('#berror'),/附加费已超过月预算/);
+ assert.deepEqual(await get('.way .big').allTextContents(),['0','0']);
+ await get('#reserve').fill('-1');
+ assert.deepEqual(await get('.way .big').allTextContents(),['—','—']);
+ await get('#reserve').fill('200');
+ assert.deepEqual(await get('.way .big').allTextContents(),['2','72']);
+ assert.match(await text('#count'),/74 条/);
+ await click('[data-way="2"]');
+ assert.match(await text('#count'),/72 条/);
+ await get('#items button').first().click();
+ assert.equal(await get('#fee').inputValue(),'200');
+ await get('#quote').fill('3600');
+ assert.match(await text('#cost'),/刚好用完预算/);
+ await get('#fee').fill('250');
+ assert.match(await text('#cost'),/每月超出 .*50.*3,500/);
+ await click('#recommend');
+ assert.equal(await get('#reserve').inputValue(),'250');
+ await click('#reset');
+ assert.equal(await get('#reserve').inputValue(),'0');
  await click('[data-way="1"]');assert.equal(await get('#items tr').count(),3);
  await click('[data-way="2"]');assert.match(await text('#count'),/205/);
  await click('#reset');await get('#within').uncheck();

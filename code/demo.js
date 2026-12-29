@@ -21,21 +21,27 @@ function route(){
 function go(id){if(location.hash==='#'+id)route();else location.hash=id}
 window.onhashchange=route;
 function cap(){return $('budget').checkValidity()?num('budget'):null}
-const per=r=>r.rent/r.rooms, eligible=r=>cap()!==null&&per(r)<=cap();
+const per=r=>r.rent/r.rooms;
+let rentLimit=null;
+const eligible=row=>rentLimit!==null&&per(row)<=rentLimit;
 function icon(n){
  return `<svg width="35" height="35" viewBox="0 0 36 36" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"><path d="M3 16 18 4l15 12M7 13v18h22V13"/>${n===1?'<path d="M14 31V19h8v12"/>':'<path d="M18 13v18M10 20h5v5h-5zM21 20h5v5h-5z"/>'}</svg>`;
 }
 function refresh(){
  const b=cap(),reg=$('region').value;
- $('berror').textContent=b===null?'请输入 0 至 4,500 的整数金额。':'仅计算房租，水电等附加费另计。预算最高可设为样本最高价 4,500 元。';
- $('berror').classList.toggle('warn',b===null);
+ rentLimit=b===null||!$('reserve').checkValidity()?null:b-num('reserve');
+ const error=b===null?'个人月预算须为 0 至 4,500 元的整数。':
+   rentLimit===null?'附加费须在 0 至 99,999 元之间。':
+   rentLimit<0?'附加费已超过月预算，请调整金额。':'';
+ $('berror').textContent=error||'扣除附加费后，每人每月可付房租 '+money(rentLimit)+'。';
+ $('berror').classList.toggle('warn',Boolean(error));
  $('hbudget').textContent=b===null?'—':b.toLocaleString('zh-CN');
  if(b!==null)$('slide').value=b;
  document.querySelectorAll('[data-budget]').forEach(btn=>btn.classList.toggle('on',b===Number(btn.dataset.budget)));
  const group=rows.filter(r=>!reg||r.market===reg);
  $('ways').innerHTML=[1,2].map(n=>{
  const all=group.filter(r=>r.rooms===n),k=all.filter(eligible).length,active=num('kind')===n&&$('within').checked;
- return `<button data-way="${n}" class="way ${active?'active':''}" aria-pressed="${active}"><span class="icon">${icon(n)}</span><div><strong>${n===1?'一居 · 独自租住':'两居 · 两人均摊'}</strong><small>${reg||'全部板块'} · 整套 ≤ ${b===null?'—':money(b*n)}</small></div><div class="end"><b class="big">${b===null?'—':k}</b> 条 <small>${all.length&&b!==null?'占 '+all.length+' 条的 '+pct(k/all.length):'暂无可比数据'} ↘</small></div></button>`}).join('');
+ return `<button data-way="${n}" class="way ${active?'active':''}" aria-pressed="${active}"><span class="icon">${icon(n)}</span><div><strong>${n===1?'一居 · 独自租住':'两居 · 两人均摊'}</strong><small>${reg||'全部板块'} · 整套 ≤ ${rentLimit===null?'—':money(Math.max(0,rentLimit)*n)}</small></div><div class="end"><b class="big">${rentLimit===null?'—':k}</b> 条 <small>${all.length&&rentLimit!==null?'占 '+all.length+' 条的 '+pct(k/all.length):'暂无可比数据'} ↘</small></div></button>`}).join('');
  const sort=$('sort').value,q=$('query').value.trim().toLowerCase();
  filtered=group.filter(r=>(!num('kind')||r.rooms===num('kind'))&&(!$('within').checked||eligible(r))&&r.community.toLowerCase().includes(q))
  .sort((a,b)=>(sort==='total'?a.rent-b.rent:sort==='size'?b.area_m2-a.area_m2:per(a)-per(b))||a.source_row-b.source_row);
@@ -54,12 +60,12 @@ function show(n){
  $('range').textContent=`第 ${start+1}–${Math.min(start+12,filtered.length)} 条 · 每页 12 条`;
  $('prev').disabled=page<=1;$('next').disabled=page*12>=filtered.length;$('page').value=page;
 }
-for(const id of ['region','kind','within','budget','sort','query'])$(id).oninput=refresh;
+for(const id of ['region','kind','within','budget','reserve','sort','query'])$(id).oninput=refresh;
 $('areas').onclick=e=>{if(e.target.hasAttribute('data-town')){$('region').value=e.target.dataset.town;refresh()}};
 $('slide').oninput=()=>{$('budget').value=num('slide');refresh()};
 $('quick').onclick=e=>{if(e.target.dataset.budget){$('budget').value=e.target.dataset.budget;refresh()}};
 $('ways').onclick=e=>{const x=e.target.closest('[data-way]');if(x){$('kind').value=x.classList.contains('active')?'':x.dataset.way;$('within').checked=true;$('query').value='';refresh()}};
-$('reset').onclick=()=>{$('budget').value=2000;for(const id of ['region','kind','query'])$(id).value='';$('within').checked=true;$('sort').value='per';refresh()};
+$('reset').onclick=()=>{$('budget').value=2000;$('reserve').value=0;for(const id of ['region','kind','query'])$(id).value='';$('within').checked=true;$('sort').value='per';refresh()};
 function flip(n){show(n);document.querySelector('.results').scrollIntoView()}
 $('page').onchange=()=>flip(num('page'));$('prev').onclick=()=>flip(page-1);$('next').onclick=()=>flip(page+1);
 $('items').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openRow(filtered[b.dataset.open])};
@@ -72,13 +78,15 @@ function openRow(r,move=true){
  if($(key).type==='checkbox')$(key).checked=Boolean(r[key]);else $(key).value=r[key];
  }
  $('area').value=r.area_m2;$('floor').value=r.floor_band;$('quote').value=r.rent;
- $('share').value=100/r.rooms;$('months').value=3;$('fee').value=200;$('deposit').value=1;
+ $('share').value=100/r.rooms;$('months').value=3;$('fee').value=r===paper?200:$('reserve').value;$('deposit').value=1;
  estimate();if(move)go('estimate');
 }
 $('case').onclick=$('sample').onclick=()=>openRow(paper);
 $('highcase').onclick=()=>openRow(test.find(r=>r.market==='张江'&&r.rooms===2&&r.prob>=model.cutoff&&r.rent>=model.threshold));
 $('back').onclick=()=>go(lastView);
-$('recommend').onclick=()=>{$('region').value=$('market').value;$('kind').value='';$('query').value='';$('within').checked=true;refresh();go('find')};
+$('recommend').onclick=()=>{
+ if($('fee').checkValidity())$('reserve').value=$('fee').value;
+ $('region').value=$('market').value;$('kind').value='';$('query').value='';$('within').checked=true;refresh();go('find')};
 $('print').onclick=()=>window.print();
 $('area').min=model.area_range[0];$('area').max=model.area_range[1];
 function config(){
@@ -135,11 +143,19 @@ function cost(){
  if(!$('terms').checkValidity()){
  $('cost').innerHTML='<p class="tip warn">请检查分摊比例、租期和费用。个人承担比例须大于 0 且不超过 100%，租期为 1 至 120 个整月。</p>';$('print').disabled=true;return}
  $('print').disabled=false;
- const part=num('share')/100,personal=part*rent,b=cap(),diff=personal-b;
+ const part=num('share')/100,personal=part*rent,b=cap();
  const c=expenses(rent,part,num('months'),num('fee'),num('deposit'));
+ const diff=b===null?null:Math.round((c.monthly-b)*100)/100;
+ let balance='';
+ if(b!==null){
+   const remaining=b-num('fee');
+   if(remaining<0)balance='附加费已超过个人月预算 '+money(-remaining)+'，请先调整附加费或预算。';
+   else if(diff>0)balance='每月超出 '+money(diff)+'。按当前分摊比例，整套月租上限为 '+money(Math.floor(remaining/part*100)/100)+'。';
+   else balance=diff===0?'含附加费后刚好用完预算。':'含附加费后每月还剩 '+money(-diff)+'。';
+ }
  $('cost').innerHTML=`<div class="metrics">${metric('个人每月支出',money(c.monthly),'green')}${metric(num('months')+' 个月支出（不含押金）',money(c.period))}${metric('首月需备（含押金）',money(c.initial))}</div>
  <p>按${mode==='actual'?'挂牌价':'模型估价'} ${money(rent)} 计算，个人房租 ${money(personal)}，每月另付 ${money(num('fee'))}，可退押金 ${money(c.initial-c.monthly)}。</p>
- ${b===null?'':`<p class="tip ${diff>0?'warn':''}">房租预算 ${money(b)} / 人，${diff>0?'每月超出 '+money(diff)+'。整套月租需降至 '+money(b/part)+' 以内，或调整分摊比例。':Math.abs(diff)<.005?'个人房租刚好用完预算，附加费需另备。':'扣除个人房租后还剩 '+money(-diff)+'，未计附加费。'}</p>`}
+ ${b===null?'':`<p class="tip ${diff>0?'warn':''}">个人月预算 ${money(b)}。${balance}</p>`}
  <p class="note">首月按支付一个月租金、当月附加费和押金计算。签约前请确认能否短租、实际通勤时间、中介费和水电计价。</p>`;
 }
 $('features').oninput=e=>{if(e.target.id==='rooms')$('share').value=100/num('rooms');$('name').textContent=$('market').value+' · 自定义房源';$('origin').textContent='已修改房源条件，请同时核对挂牌价和分摊比例。';estimate()};
