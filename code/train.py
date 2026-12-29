@@ -30,11 +30,14 @@ import statsmodels.api as sm
 
 from common import BASE, FULL, QUADRATIC, INTERACTION, ROOT, vector
 from prepare import prepare
+from settings import TEST_SPLIT_SEED, VAL_SPLIT_SEED
 
 RENT_MODEL = '面积二次项'
 REG = {RENT_MODEL: QUADRATIC, '基础线性回归': BASE, '扩展线性回归': FULL, '含户型面积交互回归': FULL + [INTERACTION]}
 MAIN = '普通逻辑回归（完整变量）'
+QUAD_LOGIT = '含面积二次项的普通逻辑回归'
 CLS = {
+    QUAD_LOGIT: (QUADRATIC, 0),
     '基础普通逻辑回归': (BASE, 0),
     MAIN: (FULL, 0),
     **{f'扩展L2（强度{a:g}）': (FULL, a) for a in (0.1, 1.0, 10.0)},
@@ -46,8 +49,6 @@ PROCESSED = ROOT / 'data/processed/listings.csv'
 
 TEST_FRACTION = 0.2
 VAL_FRACTION = 0.25
-TEST_SPLIT_SEED = 2026
-VAL_SPLIT_SEED = 2027
 RESAMPLE_SEED = 2026
 PAIRED_DRAWS = 10000
 BOOTSTRAP_DRAWS = 500

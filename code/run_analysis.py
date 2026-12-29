@@ -8,11 +8,13 @@ import logistic_analysis
 import model_comparison
 import model_figures
 import sensitivity
+import sources
+import decision_analysis
 
 
 def main() -> None:
-    for stage in (budget_scenarios, diagnostics, cross_validation, logistic_analysis, model_comparison,
-                  sensitivity, model_figures):
+    for stage in (sources, budget_scenarios, diagnostics, cross_validation, logistic_analysis, model_comparison,
+                  sensitivity, decision_analysis, model_figures):
         print(f'\n[{stage.__name__}]', flush=True)
         stage.main()
 

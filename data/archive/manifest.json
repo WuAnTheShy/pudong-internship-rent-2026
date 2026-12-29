@@ -1,0 +1,30 @@
+{
+  "month": "2026-06",
+  "district": "浦东新区",
+  "origin": "https://github.com/yuancaoyaoHW/China-rent-skills/tree/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1",
+  "supplement": "https://github.com/yuancaoyaoHW/China-rent-skills/tree/8bbbb77719b64e32ff1099e2e847e67e1c957bdf",
+  "declarations": "https://github.com/yuancaoyaoHW/China-rent-skills/blob/8bbbb77719b64e32ff1099e2e847e67e1c957bdf/README.md",
+  "inputs": {
+    "anjuke_candidates_raw.csv": "29bdaa665fc7b5a8e527d51b5a6241ef302d43ff069795b8313edf80142df604",
+    "beike_raw.json": "ae7aca2d3cc6c1580e68c8aa05891e928690b353f92b3901a6409c552080d3eb",
+    "fang_bei.html": "ec878f9201b03827b8df04aff53d1d2caf3da544a6b2c9a8f9a0068bd1166dcf",
+    "fang_beicai_zr.html": "ed3cf29247955b3dc6c9cbae39da8d1e985a07e023ab8ea69ef422825313daf8",
+    "fang_jinqiao_zr.html": "23489e8f6cad0c0c63ab30f899c6f3e261ad4b5e591acbf64b4f1132f0f4102e",
+    "fang_kang.html": "6b75163f7b6a8546267e86bc40574ccf5d3bd2b2b9427e301379323a6be5ee87",
+    "fang_kangqiao_zr.html": "6b1b141aa333f5da1a5700e10066891bd4e13675b53b8265a3a95991d4a07ca9",
+    "fang_sanlin_zr.html": "97a351060feeebd9327cf259359b06873ea5470a0e23de98c29ab14b7f5cee0a",
+    "fang_zhang.html": "899a89baccf1f6f5316fbecd8d5c52a4047ddf50a20adb5ed346ba32a6793503",
+    "fang_zhangjiang_zr.html": "276c012a1a50a1e23e2a2811aa8c31c52e64c0ff08ec1a50b503aabe29d33030",
+    "fang_zhoupu_zr.html": "ce419a5fa3aa2a7ff22df8331a6b52f59e04202502553cc48d4154afac3988e9"
+  },
+  "files": {
+    "anjuke_shortlist_15km.csv": "7d4da7330a1fc86f409b54210e50ed9b19fadfed4f2123b8fa74d8dc096fce7f",
+    "fang_listings_all.json": "19dfb9edfd9bf38772caa5dd58a087236e6e58cb4b3904144fe2e60a1396dc18",
+    "fang_listings_geo.json": "37e6c11aa03d46370cc016f96fc0954f871dc62b0df008f89ae5c9484a87e4f1",
+    "fang_type_evidence.csv": "2cb02fc108b0af7b0ee405bdf7655decfd1404be93da139620e0baf075262599",
+    "more_listings.csv": "8f8b4a99ed2a559836da334b213e3a01aada5e7840335bc4a148f48bc781ba8f",
+    "supplement.csv": "077cea0899e94d11d61f84261533f95732d7e5d97663b36278a62daeb2754a8d",
+    "zhangjiang_community_build_years.csv": "cc37e6aa263b97681755ac641a9b41cd76fb7c501eb3a9db566393c5171960d7",
+    "zhangjiang_shortlist_15km_geocoded.csv": "aafc7ddaa726cf2a8af68c5de0fc7cd9e7171de1c41b08d9eae080937e384fb3"
+  }
+}

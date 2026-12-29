@@ -1,2 +1,6 @@
 # Keep the upstream CSV byte-identical for SHA-256 verification on every OS.
 data/raw/anjuke_candidates_clean.csv -text
+data/archive/*.csv -text
+data/archive/*.json -text
+data/processed/sources.json -text
+data/processed/pudong_202606.csv -text

@@ -1,7 +1,7 @@
 "use strict";
 
 function toFiniteNumber(value, message) {
-  if (typeof value === "boolean") {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) {
     throw new Error(message);
   }
   const num = Number(value);
@@ -53,15 +53,32 @@ function evaluateApartment(bundle, row) {
   const dot = model => model.fields.reduce((v, k, i) => v + (x[k] || 0) * model.coef[i], 0);
   const z = Math.max(-700, Math.min(700, dot(bundle.logit)));
   const prob = 1 / (1 + Math.exp(-z));
+  let rent = dot(bundle.ols);
+  if (bundle.boost) {
+    // 与训练端一致，分裂前将特征转为单精度，阈值和预测仍保留双精度。
+    const input = bundle.boost.fields.map(k => Math.fround(x[k] || 0));
+    rent = bundle.boost.base;
+    for (let node of bundle.boost.trees) {
+      while (Array.isArray(node)) node = node[input[node[0]] <= node[1] ? 2 : 3];
+      rent += node;
+    }
+  }
   return {
-    rent: dot(bundle.ols),
+    rent,
     prob,
     high: prob >= bundle.cutoff,
     support: bundle.coverage[row.market + "|" + rooms],
   };
 }
 
-function expenses(rent, fraction, months, personalFee, deposit) {
+// 使用整数分计算，处理十进制金额处于半分边界时的浮点误差。
+function rounded(value) {
+  return Math.round(value + Number.EPSILON * Math.abs(value));
+}
+function cents(value) {
+  return rounded(value * 100);
+}
+function expenses(rent, fraction, months, personalFee, deposit, cycle=1, once=0) {
   const rentVal = toFiniteNumber(rent, "金额与押金月数须为非负有限数值。");
   const feeVal = toFiniteNumber(personalFee, "金额与押金月数须为非负有限数值。");
   const depositVal = toFiniteNumber(deposit, "金额与押金月数须为非负有限数值。");
@@ -73,11 +90,17 @@ function expenses(rent, fraction, months, personalFee, deposit) {
   if (!(shareVal > 0 && shareVal <= 1) || monthsVal < 1 || !Number.isInteger(monthsVal)) {
     throw new Error("分摊比例须在 (0, 1] 之间，期间须为正整数月。");
   }
-  const monthly = rentVal * shareVal + feeVal;
+  const payment = toFiniteNumber(cycle, "请检查付款周期。");
+  const fixed = toFiniteNumber(once, "请检查一次性费用。");
+  if (!Number.isInteger(payment) || payment < 1 || fixed < 0) throw new Error("请检查付款周期和一次性费用。");
+  const personal = rounded(cents(rentVal) * shareVal);
+  const monthly = personal + cents(feeVal);
+  const held = rounded(personal * depositVal);
   return {
-    monthly,
-    period: monthly * monthsVal,
-    initial: monthly + rentVal * shareVal * depositVal,
+    personal: personal / 100, held: held / 100,
+    monthly: monthly / 100,
+    period: (monthly * monthsVal + cents(fixed)) / 100,
+    initial: (personal * Math.min(monthsVal, payment) + held + cents(feeVal) + cents(fixed)) / 100,
   };
 }
 

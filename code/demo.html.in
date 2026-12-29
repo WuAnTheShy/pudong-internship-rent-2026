@@ -1,78 +1,120 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>浦东整租选房助手</title><!--STYLE--></head>
+<title>浦东租房 · 预算选房与租金评估</title><!--STYLE--></head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="#find"><svg width="37" height="37" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#00655c"/><path d="M8 19 20 9l12 10M12 17v14h16V17M20 18v13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="10" r="3.5" fill="#ffc776"/></svg>浦东整租选房助手</a>
-<nav><a href="#find">预算选房</a><a href="#estimate">估价与支出</a><a href="#study">数据分析</a><a href="#check">模型检验</a></nav>
-<button class="outline" id="case">论文案例 <span>↗</span></button>
+<a class="brand" href="#find">
+<svg width="31" height="38" viewBox="0 0 32 40" aria-hidden="true"><path fill="#ae570b" d="M1 39V10L21 1l10 5v33h-4V9l-6-3-15 7v26z"/><path fill="#e6a143" d="M1 10l5 3v26H1z"/></svg>浦东租房</a>
+<span class="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>上海</span>
+<nav aria-label="主导航"><a href="#find">预算选房</a><a href="#estimate">估价与支出</a><a href="#compare">收藏对比</a><a href="#study">市场分析</a><a href="#check">模型检验</a></nav>
+<button id="case"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q5-3 10 0 5-3 10 0v15q-5-3-10 0-5-3-10 0ZM12 5v15"/></svg>论文案例</button>
 </div></header>
 <main class="wrap">
+<div id="storageNote" class="tip warn" role="status" hidden></div>
 <section id="find">
-<div class="hero">
-<div class="scene"><!--SCENE--></div>
-<div class="heroIn"><div class="eyebrow">上海浦东　 /　2026 年 6 月一居、两居整租挂牌</div>
-<h1>整套月租评估与个人预算</h1>
-<p class="intro">按个人预算选房，或<a href="#estimate">估算整套月租并查看高报价提醒</a>。</p>
-<div class="budgetbar"><label for="budget">每人月预算（元）</label><input type="range" id="slide" min="0" max="4500" step="50" value="2000" aria-label="调整每人月预算"><label class="money">¥ <input type="number" id="budget" min="0" max="4500" value="2000" required></label></div>
-<div id="quick"><button data-budget="1800">1,800 元</button><button data-budget="2000">2,000 元</button><button data-budget="2200">2,200 元</button><button data-budget="2500">2,500 元</button></div>
-<div class="budgetbar">
-<label for="reserve">每人每月附加费（元）</label>
-<input type="number" id="reserve" step="any" min="0" max="99999" value="0" required>
-</div>
-<div class="hint" id="berror" aria-live="polite"></div>
-</div></div>
-<div class="row between wraprow budgetMode">
-<div class="toggle" role="group" aria-label="预算统计口径"><button id="allMode" aria-pressed="true" class="on">全部挂牌</button><button id="keepMode" aria-pressed="false">相似挂牌留一</button></div>
-<small id="scope" role="status"></small></div>
-<div id="ways" class="pair"></div>
+<div class="cover"><h1>在浦东，找到合适的家</h1><p id="snapshot"></p></div>
+<div class="searchLayout">
+<aside class="box budget">
+<div class="row between head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg>我的预算</h2><button id="reset" class="link">重置</button></div>
+<label for="budget">每人月预算</label>
+<div class="amount">¥ <input type="number" id="budget" min="0" max="99999" value="2000" required><small>元/月</small></div>
+<input type="range" id="slide" min="0" max="4500" step="1" value="2000" aria-label="调整每人月预算">
+<div id="quick"></div>
+<label for="reserve">每月附加费</label>
+<div class="amount sub">¥ <input type="number" id="reserve" step="0.01" min="0" max="99999" value="0" required><small>元/月</small></div>
+<div class="hint warn" id="berror" aria-live="polite"></div>
+<button class="foldMobile" id="moreFilters" aria-controls="budgetOptions" aria-expanded="false">展开筛选</button>
+<div id="budgetOptions">
+<h3>租住方式</h3><div id="ways" aria-label="租住方式"></div>
+<label for="splitMode">个人承担比例</label>
+<select id="splitMode"><option value="auto">按户型分摊</option><option value="custom">自定义比例</option></select>
+<label id="fractionBox" hidden>我承担（%）<input id="fraction" type="number" step="0.01" min="0.01" max="100" value="50" required></label>
+<p class="note" id="rentLimit"></p>
+<label for="source">样本说明</label>
+<small id="sourceNote"></small>
+<label class="switch" id="verifiedFilter"><input type="checkbox" id="verifiedOnly">仅看原文标为整租的挂牌</label>
+<label class="switch"><input type="checkbox" id="geoOnly">仅看有坐标的挂牌</label>
+<div id="areas"></div>
+</div></aside>
 <div class="box results">
-<div class="row between"><h2>挂牌查询 <small id="count"></small></h2><label class="switch"><input type="checkbox" id="within" checked>只看预算内</label></div>
+<div class="row between head"><h2>房源清单 <small id="count" role="status"></small></h2>
+<div class="row filtersRight"><button id="onlySaved" aria-pressed="false"></button>
+<label class="switch"><input type="checkbox" role="switch" id="within" checked>只看预算内</label></div></div>
 <div class="filters">
+<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input id="query" placeholder="搜索小区名称" type="search" aria-label="小区名称"></label>
 <select id="region" aria-label="挂牌板块"></select>
-<select id="kind" aria-label="租住方式"><option value="">全部租住方式</option><option value="1">一居独住</option><option value="2">两居均摊</option></select>
-<input id="query" placeholder="搜索小区名称" type="search" aria-label="小区名称">
-<select id="sort" aria-label="排序"><option value="per">人均月租从低到高</option><option value="total">整套月租从低到高</option><option value="size">面积从大到小</option></select>
-<button class="link" id="reset">重置</button>
+<select id="sort" aria-label="排序"><option value="per">个人支出升序</option><option value="total">挂牌月租升序</option><option value="size">面积从大到小</option><option value="near">接近预算优先</option></select>
 </div>
-<div id="areas" class="row wraprow"></div><div class="tablewrap"><table><thead><tr><th>小区 / 板块</th><th>户型</th><th>面积</th><th>整套月租</th><th>人均月租</th><th>操作</th></tr></thead><tbody id="items"></tbody></table></div>
+<div class="tabline"><button id="allMode" aria-pressed="true">全部挂牌</button><button id="keepMode" aria-pressed="false">相似挂牌留一</button>
+<select id="source" aria-label="选择样本范围"></select></div>
+<div id="items"></div>
 <div id="pager" class="row between"><small id="range"></small><div class="row"><button id="prev" aria-label="上一页">‹</button><select id="page" aria-label="跳转页码"></select><button id="next" aria-label="下一页">›</button></div></div>
-<p class="note">人均月租按一居独住、两居两人均摊计算。预算筛选另计每人每月附加费。挂牌记录来自安居客公开样本，可能存在相似房源，当前在租状态和实际成交价未知。</p>
-</div></section>
+<p class="note" id="scope"></p>
+</div></div></section>
+<section id="compare" hidden>
+<div class="heading"><div><h1>收藏对比</h1><p class="note">选择最多四条挂牌并排比较。个人支出含附加费，可退押金单列。</p></div><a class="primary" href="#find">继续选房</a></div>
+<div class="box"><div class="row between"><h2>我的收藏 <small id="favCount"></small></h2><button class="link" id="resetCompare">清空选择</button></div>
+<div id="savedRows"></div><p id="compareMessage" role="status"></p></div>
+<div class="box" id="compareBox"><h2>费用对比</h2><div id="compareTerms"></div>
+<div id="comparison" class="tablewrap" tabindex="0" aria-label="费用对比，可横向滚动"></div></div>
+<div class="box"><div class="row between"><h2>最近查看</h2><button class="link" id="forget">清空历史</button></div><div id="recent"></div></div>
+<p class="note">偏好、收藏和最近查看仅在本地浏览器保存。不同文件路径或隐私模式可能无法共享。</p>
+</section>
 <section id="estimate" hidden>
-<div class="heading"><div><div class="eyebrow">整套月租估价 · 高报价提醒 · 个人支出</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
-<div class="row wraprow"><button id="misscase">真实漏报案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
+<div class="heading"><div><div class="eyebrow" id="estimateKicker">整套月租估价 · 高报价提醒 · 个人支出</div><h1 id="name">川沙两居室</h1><small id="origin"></small></div>
+<div class="row wraprow"><button id="saveCurrent" hidden>收藏</button><button id="misscase">真实漏报案例</button><button id="highcase">张江留出房源</button><button class="link" id="back">返回选房</button></div></div>
 <div class="cols">
 <div class="box"><div class="row between wraprow"><h2>房源条件</h2><button class="link" id="restore" hidden>恢复原房源和报价</button></div><form id="features" class="form" onsubmit="return false">
 <label>挂牌板块<select id="market"></select></label>
 <label>整套户型<select id="rooms"><option value="1">一室一厅</option><option value="2">两室一厅</option></select></label>
-<label>建筑面积（㎡）<input id="area" type="number" step="any" required></label>
+<label>建筑面积（㎡）<input id="area" type="number" step="0.01" required></label>
 <label>楼层<select id="floor"><option>低层</option><option>中层</option><option>高层</option><option>未标</option></select></label>
-<div class="wide tags"><label><input type="checkbox" id="elevator">电梯</label><label><input type="checkbox" id="metro">轨交</label><label><input type="checkbox" id="south">含南向</label></div></form>
-<p class="note">修改条件后按新房源估价，原报价不再沿用。</p>
+<div class="wide tags"><label><input type="checkbox" id="elevator">电梯标签</label><label><input type="checkbox" id="metro">轨交标签</label><label><input type="checkbox" id="south">含南向</label></div></form>
+<p class="note" id="featureNote">修改条件后按新房源估价，原报价不再沿用。</p>
 <div id="casePrice" hidden>
 <div class="row between wraprow"><div><small id="priceSource"></small><strong id="fixedPrice"></strong></div>
 <button id="tryPrice" class="link" aria-controls="quoteEditor">试算其他报价</button></div>
 <p id="pricePurpose" class="note"></p></div>
-<label class="field" id="quoteEditor"><span id="quoteLabel">整套挂牌价（元 / 月，可留空）</span><input id="quote" type="number" min="1" max="999999" step="any" placeholder="已有新报价可填入，未知请留空"></label>
-<div id="gap" aria-live="polite"></div><div id="peers" class="note"></div>
+<label class="field" id="quoteEditor"><span id="quoteLabel">整套挂牌价（元 / 月，可留空）</span><input id="quote" type="number" min="1" max="999999" step="0.01" placeholder="已有新报价可填入，未知请留空"></label>
+<p id="facts" class="note"></p><div id="gap" aria-live="polite"></div><div id="peers" class="note"></div>
 </div>
-<div class="box" id="output" aria-live="polite"></div>
+<div class="box">
+<label id="estimatorChoice" class="field">月租估价模型<select id="estimator"><option value="boost">梯度提升 · 增强估价</option><option value="paper">面积二次项 · 论文模型</option></select></label>
+<div id="output" aria-live="polite"></div></div>
 </div>
 <div class="box cash"><div class="row between wraprow"><h2>个人支出测算</h2><div class="toggle" role="group" aria-label="支出测算采用的整套月租"><button id="actual">按挂牌价</button><button id="predicted">按模型估价</button></div></div>
 <div id="basis" aria-live="polite"></div>
-<form id="terms" class="form four" onsubmit="return false">
-<label>个人承担比例（%）<input id="share" type="number" min="0.01" max="100" step="any" value="50" required></label>
+<div id="detailTerms"><form id="terms" class="form four" onsubmit="return false">
+<label id="shareLabel">个人承担比例（%）<input id="share" type="number" min="0.01" max="100" step="0.01" value="50" required></label>
 <label>租期（月）<input id="months" type="number" min="1" max="120" value="3" required></label>
-<label>每人每月附加费（元）<input id="fee" type="number" min="0" max="99999" step="any" value="200" required></label>
-<label>押金（月租倍数）<input id="deposit" type="number" min="0" max="12" value="1" step="any" required></label></form>
+<label>每人每月附加费（元）<input id="fee" type="number" min="0" max="99999" step="0.01" value="200" required></label>
+<label>押金（月租倍数）<input id="deposit" type="number" min="0" max="12" value="1" step="0.01" required></label>
+<label>付款周期（月）<select id="cycle"><option value="1">每月付</option><option value="2">每两个月付</option><option value="3">每季付</option><option value="6">半年付</option><option value="12">按年付</option></select></label>
+<label>个人中介费（元）<input type="number" id="agency" min="0" max="999999" step="0.01" value="0" required></label>
+<label>个人搬家费（元）<input type="number" id="moving" min="0" max="999999" step="0.01" value="0" required></label>
+<label>启动资金（元，可空）<input type="number" id="capital" placeholder="可用现金" min="0" max="9999999" step="0.01"></label>
+<details class="wide" id="breakdown"><summary>按水电、网络、通勤等费用计算每月附加费</summary>
+<div class="form four" id="bill"></div><button type="button" id="applyBill">合计并填入附加费</button><span id="billHint" role="status"></span></details>
+</form></div>
 <div id="cost" aria-live="polite"></div>
-<div class="row between wraprow"><button class="link" id="recommend">查看同板块可选挂牌 →</button><button id="print">打印预算单</button></div>
+<div class="row between wraprow"><button class="link" id="recommend">按此比例查看同板块同户型</button><button class="primary" id="print">打印预算单</button></div>
 </div>
 </section>
 <section id="study" hidden>
-<div class="heading"><div><div class="eyebrow">安居客公开挂牌　 /　2026 年 6 月　 /　浦东新区</div><h1>面积大，月租就一定高吗？</h1><small>数据来自 China-rent-skills 的整租挂牌快照。广告价在 1,750 至 4,500 元之间，不能代表整个浦东市场。</small></div></div>
+<div class="heading"><div><h1>市场分析</h1><small id="overview"></small></div></div>
+<div class="box"><div class="row between wraprow"><h2>__MONTH__各来源挂牌</h2><label>户型 <select id="marketRooms"><option value="2">两居</option><option value="1">一居</option></select></label></div><div id="monthsChart" class="tablewrap"></div></div>
+<div class="box"><div class="row between wraprow"><h2>浦东板块月租中位数</h2><label>户型 <select id="townRooms"><option value="0">全部户型</option><option value="1">一居</option><option value="2">两居</option></select></label></div>
+<p class="note">仅展示有板块信息且至少 10 条记录的板块，点击名称查看清单。</p><div id="towns"></div></div>
+<div class="box"><div class="row between wraprow"><h2>全浦东预算覆盖</h2><label>个人月预算 <select id="pdBudget"></select></label></div><div id="pdCosts" class="tablewrap"></div><p class="note">按卧室数均摊，每人每月额外费用分别按 0 元、200 元计算。未附整租原文的挂牌只计入“全部挂牌”。</p></div>
+<div class="pair tests"><div class="box"><h2>论文样本的预算覆盖</h2><div id="affordChart"></div></div><div class="box"><h2>各板块预算覆盖率</h2><div id="heat" class="tablewrap"></div></div></div>
+<div class="box"><h2>板块租金分布</h2><div id="boxes"></div></div>
+<div class="box"><div class="row between wraprow"><h2>小区位置与通勤参考</h2><select id="mapSource" aria-label="地图来源"><option value="main">安居客</option><option value="fang">房天下</option></select></div>
+<div class="cols"><div id="map"></div><div><p class="note" id="mapNote"></p><label class="field">选择挂牌<select id="mapPick"></select></label><div id="mapInfo"></div>
+<div class="form"><label>目的地经度<input id="lon" type="number" min="120" max="123" step="any" placeholder="GCJ-02"></label><label>目的地纬度<input id="lat" type="number" min="30" max="32" step="any" placeholder="GCJ-02"></label></div>
+<div id="distance" class="tip"></div><button class="link" id="mapView">查看挂牌</button></div></div></div>
+<div id="quality" class="box"></div>
+<div class="heading"><div><div class="eyebrow">安居客公开挂牌　 /　__MONTH__　 /　浦东新区</div><h1>面积大，月租就一定高吗？</h1><small>数据来自 China-rent-skills 的整租挂牌快照。广告价在 1,750 至 4,500 元之间，不能代表整个浦东市场。</small></div></div>
 <div class="cols evidence">
 <div class="box">
 <div class="row between wraprow"><h2>面积与整套月租</h2>
@@ -82,10 +124,10 @@
 <p class="note">每个点对应一条广告，重叠处颜色较深。虚线是按全样本四分位距法得到的面积上界。相关系数描述线性关系，不能推断因果。</p>
 </div>
 <div class="box"><h2>从原始挂牌到建模样本</h2>
-<p class="note">核对原文后，1,262 条挂牌的月租、面积、户型均一致。下表各项可能重叠。</p>
+<p class="note">核对原文后，__MAIN_COUNT__ 条挂牌的月租、面积、户型均一致。下表各项可能重叠。</p>
 <div id="clean"></div>
 <h3>同一小区或同一地址放在同一组</h3>
-<p>花木 2 条、王港 1 条仅供查询。其余 1,259 条分成 334 组，按组留出 266 条用于测试。开发集含 764 条训练记录和 229 条验证记录。</p>
+<p id="splitText"></p>
 </div></div>
 <div class="box" id="similarity">
 <div class="row between wraprow"><h2>相似挂牌对预算结果的影响</h2>
@@ -102,21 +144,26 @@
 <div id="audit"></div></div></div>
 </section>
 <section id="check" hidden>
-<div class="heading"><div><div class="eyebrow">留出测试 · 67 个小区或地址组</div><h1>遇到新小区，估得准吗？</h1><small>1,262 条挂牌中，花木和王港的 3 条仅供查询。其余 1,259 条按小区或地址分组，993 条用于开发，266 条用于留出测试。</small></div></div>
+<div class="heading"><div><h1>模型检验</h1><small>开发集分组比较、区间校准、分平台回归与留出集复核</small></div></div>
+<div class="box" id="boostCheck"></div>
+<div class="box" id="candidates"></div>
+<div class="pair tests"><div class="box"><h2>估价与挂牌价</h2><div id="residuals"></div></div><div class="box"><h2>高报价概率校准</h2><div id="reliability"></div></div></div>
+<div class="box" id="platformCheck"></div><div class="box" id="decisionErrors"></div><div class="box" id="capCheck"></div>
+<div class="heading"><div><h2>遇到新小区，估得准吗？</h2><small id="holdoutText"></small></div></div>
 <div class="pair tests">
-<div class="box"><h2>估价与实际挂牌相差多少？</h2><p class="note">同一批 266 条留出房源，平均绝对误差越小越好。</p>
+<div class="box"><h2>估价与实际挂牌相差多少？</h2><p class="note">同一批留出房源，平均绝对误差越小越好。</p>
 <div id="errors"></div><h3>五轮五折分组交叉验证</h3><div id="folds"></div>
 </div>
-<div class="box"><h2>高报价提醒有多可靠？</h2><p class="note">高报价指整套月租 ≥ 4,000 元。下方仅模拟门槛变化，不修改估价页设置。</p>
-<div class="row between"><b>提醒门槛　<span id="cutval"></span></b><button class="link" data-cut="15">原门槛 15%</button><button class="link" data-cut="35">现用 35%</button></div>
+<div class="box"><h2>高报价提醒有多可靠？</h2><p class="note"><span id="highLabel"></span>下方仅模拟门槛变化，不修改估价页设置。</p>
+<div class="row between"><b>提醒门槛　<span id="cutval"></span></b><span id="cutButtons" class="row"></span></div>
 <input type="range" min="10" max="90" step="5" value="35" id="cut" aria-label="模拟提醒门槛">
 <div id="matrix"></div></div>
 </div>
 <div class="box"><div class="row between wraprow"><h2 id="exampleTitle"></h2><div class="row"><button id="other">换一套</button><button class="primary" id="inspect">查看估价 →</button></div></div><div id="example"></div></div>
-<div class="box"><h2>如何解释两个模型</h2><div class="pair"><div><h3>多元线性回归中的面积二次项</h3><p>令 A =（面积 − 50）/ 10，面积部分为 261.61 A − 51.12 A²。控制其他条件，40 到 50 ㎡ 的估价增量约 313 元，60 到 70 ㎡ 约 108 元。每多 10 ㎡ 的估价增量随起始面积变化。</p></div><div><h3>普通逻辑回归与 L2 对照</h3><p>在 993 条开发样本中，保持其他条件不变，模型把一居改为两居时，高报价概率平均增加约 11.21 个百分点。普通模型与 L2 对照的验证 Brier 分数为 0.2428、0.2413，差距很小，采用便于解释的普通模型。</p></div></div></div>
+<div class="box"><h2>论文模型的解释</h2><div id="modelExplanation" class="pair"></div></div>
 <p class="note" id="limit"></p>
 </section>
-<footer>统计分析与建模　 /　上海浦东整租房源的租金评估与预算分析</footer>
+<footer>浦东租房　 /　离线研究样本，仅供预算参考。请核实在租状态、报价和短租条件。</footer>
 </main>
 <script type="application/json" id="data"><!--DATA--></script><!--SCRIPT-->
 </body></html>

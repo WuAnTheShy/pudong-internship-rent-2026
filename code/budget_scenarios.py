@@ -3,6 +3,7 @@ import csv
 from collections import defaultdict
 
 from common import ROOT
+from settings import BUDGETS, FEES
 
 
 # Match prepare.py and sensitivity.py. Missing total floors share the same blank CSV value.
@@ -44,8 +45,8 @@ def comparison(rows):
 
 
 def scenarios(rows):
-    for limit in (1800, 2000, 2200, 2500):
-        for extra in (0, 200):
+    for limit in BUDGETS:
+        for extra in FEES:
             for rooms in (1, 2):
                 rents = [int(row['rent']) for row in rows if int(row['rooms']) == rooms]
                 ceiling = (limit - extra) * rooms
