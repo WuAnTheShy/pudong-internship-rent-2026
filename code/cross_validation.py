@@ -8,7 +8,8 @@ from sklearn.model_selection import GroupKFold
 from analysis_io import exported_probabilities, MODEL, development, write_table
 from train import class_metrics, fit_classifier, fit_ols, reg_metrics, score
 
-from settings import SEEDS, K
+SEEDS = range(2026, 2031)
+K = 5
 METRICS = ['mae', 'rmse', 'r2', 'auc', 'brier', 'precision', 'recall', 'f1']
 
 

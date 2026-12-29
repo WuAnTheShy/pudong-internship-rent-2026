@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from array import array
-from decimal import Decimal, ROUND_HALF_UP
 from collections.abc import Mapping, Sequence
 import json
 import math
@@ -123,15 +121,6 @@ def estimate(bundle: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any
         return sum(a * b for a, b in zip(features, model['coef'], strict=True))
 
     rent = linear(bundle['ols'])
-    if 'boost' in bundle:
-        model = bundle['boost']
-        # 梯度提升树按单精度特征分裂，叶节点含学习率。
-        features = array('f', vector(normalized, model['fields'], area_center=area_center, area_unit=area_unit))
-        rent = model['base']
-        for node in model['trees']:
-            while isinstance(node, list):
-                node = node[2] if features[node[0]] <= node[1] else node[3]
-            rent += node
     z = linear(bundle['logit'])
     prob = 1.0 / (1.0 + math.exp(-max(-_LOGIT_CLAMP, min(_LOGIT_CLAMP, z))))
     typical = bundle['coverage'].get(f"{normalized['market']}|{rooms}", {})
@@ -141,7 +130,7 @@ def estimate(bundle: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any
         'predicted_high': prob >= bundle['cutoff'],
         'threshold_yuan': bundle['threshold'],
         'fit_support': typical,
-        'above_turning_point': None if 'boost' in bundle else area > (bundle.get('turning_area_m2') or math.inf),
+        'above_turning_point': area > (bundle.get('turning_area_m2') or math.inf),
     }
 
 
@@ -151,10 +140,8 @@ def budget(
     months: int = 3,
     monthly_extra: float = 0.0,
     deposit_months: float = 1,
-    payment_months: int = 1,
-    one_time: float = 0,
 ) -> dict[str, float]:
-    """每笔金额按分四舍五入。押金只占用签约现金，一次性个人费用只收一次。"""
+    """Calculate personal monthly rent, period total, deposit, and first-month cash."""
     rent_val = _to_finite_float(rent, '金额与押金月数须为非负有限数值。')
     extra_val = _to_finite_float(monthly_extra, '金额与押金月数须为非负有限数值。')
     deposit_val = _to_finite_float(deposit_months, '金额与押金月数须为非负有限数值。')
@@ -166,27 +153,13 @@ def budget(
     if not 0 < share_val <= 1 or months_val < 1 or int(months_val) != months_val:
         raise ValueError('分摊比例须在(0,1]之间，期间须为正整数月。')
 
-    cycle = _to_finite_float(payment_months, '付款周期须为正整数月。')
-    fixed = _to_finite_float(one_time, '一次性费用须为非负数。')
-    if cycle < 1 or int(cycle) != cycle or fixed < 0:
-        raise ValueError('付款周期须为正整数月，一次性费用须为非负数。')
-
-    def rounded(amount):
-        return int(Decimal(str(amount)).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
-
-    def cents(amount):
-        return rounded(Decimal(str(amount)) * 100)
-
-    personal = rounded(cents(rent_val) * Decimal(str(share_val)))
-    monthly = personal + cents(extra_val)
-    deposit = rounded(personal * Decimal(str(deposit_val)))
-    upfront = personal * min(int(months_val), int(cycle)) + deposit + cents(extra_val) + cents(fixed)
+    personal = rent_val * share_val
     return {
-        'personal_rent': personal / 100,
-        'monthly_cost': monthly / 100,
-        'period_cost': (monthly * int(months_val) + cents(fixed)) / 100,
-        'refundable_deposit': deposit / 100,
-        'first_month_cash': upfront / 100,
+        'personal_rent': personal,
+        'monthly_cost': personal + extra_val,
+        'period_cost': (personal + extra_val) * int(months_val),
+        'refundable_deposit': personal * deposit_val,
+        'first_month_cash': personal * (1 + deposit_val) + extra_val,
     }
 
 
@@ -200,12 +173,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for tag in ('elevator', 'metro', 'south'):
         parser.add_argument('--' + tag, type=int, choices=[0, 1], default=1)
     parser.add_argument('--model', type=Path, default=ROOT / 'models/model.json')
-    parser.add_argument('--boost', action='store_true', help='使用同目录下的增强月租模型 boost.json')
     args = parser.parse_args(argv)
     try:
         bundle = json.loads(args.model.read_text(encoding='utf-8'))
-        if args.boost:
-            bundle['boost'] = json.loads(args.model.with_name('boost.json').read_text(encoding='utf-8'))
         row = dict(vars(args), area_m2=args.area, floor_band=args.floor)
         print(json.dumps(estimate(bundle, row), ensure_ascii=False, indent=2))
     except (OSError, json.JSONDecodeError, ValueError) as exc:

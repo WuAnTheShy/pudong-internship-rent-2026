@@ -1,6 +1,6 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
-\documentclass[UTF8, zihao=5, a4paper]{ctexart}
+\documentclass[UTF8, fontset=fandol, zihao=5, a4paper]{ctexart}
 
 % ==================== 宏包引入 ====================
 \usepackage[
@@ -35,7 +35,7 @@
 \makeatother
 
 % ==================== 学术论文字体与行距 ====================
-% 由 ctex 按平台选择中文字体，Windows 使用可提取 Unicode 文本的系统字体。
+% 使用 TeX 发行版自带的 Fandol 字体，避免对系统中文字体的依赖。
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \setlength{\intextsep}{9pt plus 1pt minus 1pt}
 \setlength{\abovecaptionskip}{5pt}
@@ -104,9 +104,9 @@
 \vspace{8pt}
 
 \noindent{\zihao{-5}\textbf{摘要}\quad
-本文以 2026 年 6 月上海浦东新区三个平台的 2,669 条挂牌为基础，研究整套月租估价如何影响个人预算判断。以其中 1,262 条安居客一居、两居整租挂牌为主样本，按小区或地址分组，比较面积二次项回归和梯度提升树。在相同的 67 个留出组、266 条挂牌上，增强估价的平均绝对误差由 432.58 元降至 400.03 元，$R^2$ 由 0.411 升至 0.467。分步比较显示，误差下降主要来自模型更换，补录的独立贡献较小。对 59 条留出两居，设两人均摊、每人每月预算 2,000 元且无附加费。隐藏报价后，误选超预算挂牌的次数由 14 次降至 4 次，错过预算内挂牌的次数由 8 次升至 14 次。估价适合安排核价顺序，已有报价时应按实际分摊与附加费核算个人支出。}\par
+本文研究租客如何根据房源条件评估整套月租，并结合个人预算筛选房源。样本为 2026 年 6 月上海浦东 1,262 条一居和两居整租挂牌。我们按小区或地址分组，用含面积二次项的多元线性回归估计整套月租，用普通逻辑回归预测报价达到 4,000 元的概率。在 266 条留出挂牌上，月租平均绝对误差为 432.58 元。采用 35\% 的提醒门槛，分类精确率为 70.9\%，召回率为 73.6\%。系统将整套报价换算为个人月支出和首月资金需求，比较四档预算与两种附加费情景。以每人每月 2,000 元为例，两人均摊两居时，每人预留 200 元附加费后，符合预算的挂牌由 205 条降至 72 条。估价和提醒可辅助初筛，核算个人负担时应优先采用已核实的报价。}\par
 
-\noindent{\zihao{-5}\textbf{关键词}\quad 整租挂牌\quad 梯度提升\quad 逻辑回归\quad 分组交叉验证\quad 租房预算}\par
+\noindent{\zihao{-5}\textbf{关键词}\quad 整租挂牌\quad 多元线性回归\quad 逻辑回归\quad 分组交叉验证\quad 租房预算}\par
 
 \vspace{4pt}
 \noindent\rule{\linewidth}{0.4pt}
@@ -117,11 +117,11 @@
 
 \textbf{租客如何利用上海浦东一居、两居的整租挂牌信息，评估整套月租水平和个人租房负担？}
 
-安居客主样本中，926 条一居的月租中位数为 3,500 元，336 条两居为 4,000 元。若两人均摊两居，每人承担的房租中位数为 2,000 元，恰好用完 2,000 元预算。此时即便只增加 100 元水电费，也会超支。分摊方式是测算假设，广告未记录实际入住人数。
+租客看到的是整套月租，实际承担的支出还取决于分摊比例与附加费。即使两套房的报价相同，一人独住与两人均摊的负担也不同。样本中，926 条一居的月租中位数为 3,500 元，336 条两居为 4,000 元。若两人平摊两居，每人承担的房租中位数为 2,000 元。分摊方式是测算假设，挂牌数据没有记录实际入住人数。
 
-报价未知时，模型根据板块、户型、面积等条件给出月租参考值和高报价概率，帮助租客确定优先核价的房源。拿到报价后，按个人承担比例和附加费计算支出，再与个人预算比较。高报价标准取自训练集月租的第 75 百分位，个人预算由租客设定。第 7 节比较四档预算，第 9 节评估三平台补录的影响，第 10 节检验估价误差下降能否减少预算误判。
+报价未知时，模型根据板块、户型、面积等条件给出月租参考值和高报价概率，帮助租客确定优先核价的房源。拿到报价后，按个人承担比例和附加费计算支出，再与个人预算比较。高报价标准取自训练集月租的第 75 百分位，个人预算由租客设定。第 7 节以实习生每月 2,000 元的预算演示这一过程，并与其他预算比较。
 
-第 1 至 8 节的主样本取自 yuancaoyaoHW 公开整理的安居客挂牌数据集\textsuperscript{\cite{pudong-data}}（\nolinkurl{anjuke_candidates_clean.csv}，固定版本提交 \texttt{9e2fd77}，SHA-256 校验值前 16 位为 \texttt{fd19b2668b7514e7}），共 1,262 条、17 列，全部为上海浦东一室一厅或两室一厅整租，样本整套月租中位数为 3,700 元，月报价介于 1,750 至 4,500 元之间。由于上游采集时已按户型、区域与价档筛选，且挂牌文本仅反映房东或中介的要价，最终签约租金、实际入住人数与短租可行性均无法由数据直接确定。
+原始数据取自 yuancaoyaoHW 公开整理的安居客挂牌数据集\textsuperscript{[1]}（\nolinkurl{anjuke_candidates_clean.csv}，固定版本提交 \texttt{9e2fd77}，SHA-256 校验值前 16 位为 \texttt{fd19b2668b7514e7}），共 1,262 条、17 列，全部为上海浦东一室一厅或两室一厅整租，样本整套月租中位数为 3,700 元，月报价介于 1,750 至 4,500 元之间。由于上游采集时已按户型、区域与价档筛选，且挂牌文本仅反映房东或中介的要价，最终签约租金、实际入住人数与短租可行性均无法由数据直接确定。
 
 % ==================== 第二节 ====================
 \clearpage
@@ -219,7 +219,7 @@
 
 \subsection{建模技术路线与估计目标}
 
-安排月度支出时，租客关心给定房源条件下的平均报价。决定优先核实哪些房源时，租客关心报价达到 4,000 元的概率。即使两类房源的平均报价相同，其价格离散程度也可能不同，因而不能直接用均价判断高报价概率。图~\ref{fig:route} 展示主样本的分析流程。用于解释租金差异的二次项回归，也是第 10 节评估增强估价时的对照。
+安排月度支出时，租客关心给定房源条件下的平均报价。决定优先核实哪些房源时，租客关心报价达到 4,000 元的概率。即使两类房源的平均报价相同，其价格离散程度也可能不同，因而不能直接用均价判断高报价概率。图~\ref{fig:route} 区分了现用模型的选取、留出评估和开发集上的补充检验。
 
 \begin{figure}[H]
   \centering
@@ -258,13 +258,13 @@
 
 \subsection{自变量选择与编码}
 
-相同面积的住房可以有不同的房间布局，同一户型在不同板块的报价也有差异。因此，模型同时控制面积、户型、区位和设施等因素。Bracke 在伦敦中心城区的对数租金回归中同时纳入面积及其平方项\textsuperscript{\cite{bracke2013}}。本文借鉴该文表 5 的面积设定，直接以人民币计价的整套月租为因变量，估计不同面积下每增加一平方米对应的报价差额。
+相同面积的住房可以有不同的房间布局，同一户型在不同板块的报价也有差异。因此，模型同时控制面积、户型、区位和设施等因素。Bracke 在伦敦中心城区的对数租金回归中同时纳入面积及其平方项\textsuperscript{[2]}。本研究沿用这一设定，以整套挂牌月租为因变量，考察面积增加时租金增幅如何变化。
 
 只使用在核价前可从广告中读取的属性。小区名和地址只用于分组，避免模型依赖已见小区。搜索价档、原文和平台评分可能直接或间接包含报价信息，故排除。表~\ref{tab:features} 给出两个主模型共用的 16 个解释变量，各设一个截距。月租模型另加入 $A_i^2$。
 
 \begin{table}[H]
   \centering
-  \caption{主分析中二次项回归和逻辑回归共用的解释变量与参照组}
+  \caption{两个模型共用的解释变量与参照组}
   \label{tab:features}
   \zihao{-5}
   \begin{tabularx}{\linewidth}{@{}l c X@{}}
@@ -309,7 +309,7 @@
     基础线性回归 & 640.4 & 539.8 & 614.5 & $0.199$ \\
     扩展线性回归（基准） & 624.4 & 474.7 & 558.4 & 0.339 \\
     含户型面积交互回归 & 633.9 & 470.5 & 553.8 & $0.349$ \\
-    \textbf{面积二次项（主分析）} & \textbf{596.3} & \textbf{432.6} & \textbf{526.7} & \textbf{0.411} \\
+    \textbf{面积二次项（现用）} & \textbf{596.3} & \textbf{432.6} & \textbf{526.7} & \textbf{0.411} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -568,7 +568,7 @@
 
 \subsection{每人每月 2,000 元的实习租房示例}
 
-以川沙一套 65 平方米的中层两居为例，设广告标有电梯、轨交与含南朝向。二次项回归估计整套月租约 3,693 元，报价达到 4,000 元的概率为 25.4\%，低于 35\% 提醒门槛。假设房东报价 4,000 元，两人均摊且每人每月另付 200 元，个人月支出为 2,200 元，超过预算 200 元。租期三个月，个人共支出 6,600 元，押一付一时首月需备 4,200 元。该情景只用于演示，不计入测试集的漏报统计。
+以川沙一套 65 平方米的中层两居为例，设广告标有电梯、轨交与含南朝向。模型估计整套月租约 3,693 元，报价达到 4,000 元的概率为 25.4\%，低于 35\% 提醒门槛。假设房东报价 4,000 元，两人均摊且每人每月另付 200 元，个人月支出为 2,200 元，超过预算 200 元。租期三个月，个人共支出 6,600 元，押一付一时首月需备 4,200 元。该情景只用于演示，不计入测试集的漏报统计。
 
 \subsection{应用边界}
 
@@ -605,7 +605,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 
 \subsection{五轮五折分组交叉验证}
 
-面积二次项模型在验证集和测试集上的 $R^2$ 分别为 0.093 和 0.411，逻辑回归的 AUC 分别为 0.640 和 0.824。一次划分难以说明换一批小区后还能达到怎样的表现。为模拟在未见小区核价，按小区或地址连通组划分验证折\textsuperscript{\cite{roberts2017}}，在 993 条开发挂牌的 267 组中做五轮五折交叉验证，全程排除 67 个测试组。
+现用面积二次项模型在验证集和测试集上的 $R^2$ 分别为 0.093 和 0.411，逻辑回归的 AUC 分别为 0.640 和 0.824。一次划分难以说明换一批小区后还能达到怎样的表现。为模拟在未见小区核价，按小区或地址连通组划分验证折\textsuperscript{[3]}，在 993 条开发挂牌的 267 组中做五轮五折交叉验证，全程排除 67 个测试组。
 
 每轮将 267 个组随机分成五份，轮流用四份训练、一份验证。五轮分别使用随机种子 2026 至 2030 重新划分，每轮比较 5 次，共 25 次。每条挂牌每轮参与 4 次训练和 1 次验证。各轮均固定模型变量、4,000 元高报价标准与 35\% 提醒门槛。表~\ref{tab:cv} 先合并每轮的 993 条折外预测计算各指标，再汇总五轮结果。
 
@@ -644,7 +644,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 \clearpage
 \subsection{非线性项与正则化回归的配对比较}
 
-主分析在扩展线性基准上加入 $\beta_q A_i^2$。此时月租相对面积的局部斜率为 $(\beta_1+2\beta_q A_i)/10$ 元/平方米，允许面积的边际差额随面积改变。另比较户型与面积交互、岭回归（Ridge）和 Lasso。岭回归对斜率平方和施加惩罚，Lasso 惩罚斜率绝对值之和，可将部分系数压至零。两者均保留不受惩罚的截距。
+现用月租模型在扩展线性基准上加入 $\beta_q A_i^2$。此时月租相对面积的局部斜率为 $(\beta_1+2\beta_q A_i)/10$ 元/平方米，允许面积的边际差额随面积改变。另比较户型与面积交互、岭回归（Ridge）和 Lasso。岭回归对斜率平方和施加惩罚，Lasso 惩罚斜率绝对值之和，可将部分系数压至零。两者均保留不受惩罚的截距。
 
 每次比较都用相同的训练组和验证组评估所有方案。对于两种正则化回归，仅在各外层训练集内再做五折分组验证。每个内层训练折独立估计标准化参数，按内层平均 RMSE 最小选取惩罚强度，再用该外层训练集重新拟合并预测外层验证折。对全部开发集另行调参拟合时，Ridge 与 Lasso 的强度分别为 300 和 60，后者仅保留 5 个非零斜率。
 
@@ -662,7 +662,7 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
     户型面积交互 & 484.72 & 588.24 & 0.136 & $-1.41$ & 15 \\
     Ridge & 488.72 & 586.60 & 0.145 & $-3.04$ & 17 \\
     Lasso & 483.03 & 577.00 & 0.172 & $-12.64$ & 20 \\
-    \textbf{面积二次项（主分析）} & \textbf{439.22} & \textbf{534.93} & \textbf{0.286} & $\mathbf{-54.71}$ & \textbf{24} \\
+    \textbf{面积二次项（现用）} & \textbf{439.22} & \textbf{534.93} & \textbf{0.286} & $\mathbf{-54.71}$ & \textbf{24} \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -704,216 +704,22 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 
 表~\ref{tab:sens} 汇总 25 次验证的均值。相似挂牌留一后，月租模型的 MAE 从 439.22 元变为 439.30 元，RMSE 从 534.93 元降至 533.57 元。普通逻辑回归的 AUC 从 0.667 升至 0.678，Brier 分数从 0.2258 降至 0.2229。估价误差变化较小，分类指标略有改善。多轮验证共享样本，尚不能据此认定留一可稳定改善预测。六种方案中，加入面积二次项均至少有 24 次降低 RMSE。主模型仍按全部开发挂牌拟合。
 
-\subsection{分组预测区间与候选模型}
-
-为反映同一小区内多条挂牌的估价风险，单独用 764 条训练挂牌拟合二次项回归。在 67 个验证组内分别取最大绝对误差，由小到大排列，取第 $\lceil(67+1)\times0.90\rceil=62$ 个数作为区间半宽，得到 1,240.02 元。67 个留出组中有 63 组的全部挂牌落入各自区间。该区间以单独拟合的回归为中心，不能直接套用到第 10 节的梯度提升估价。
-
-在同样的开发集分组上，逻辑回归增加面积二次项后，逐轮合并预测的平均 AUC 由 0.6533 升至 0.7121，平均 Brier 分数由 0.2270 降至 0.2081。沿用 35\% 门槛时，候选模型的平均精确率为 49.2\%。月租回归按折等权比较，随机森林的 MAE 为 399.46 元，二次项回归为 439.22 元。这些结果来自重复使用相同小区的开发集，候选分类方案仅作对照。
-
 \subsection{模型优缺点与适用范围}
 
 租客可先按房源条件估价，再依据高报价概率安排核价顺序。面积二次项降低了留出小区的平均估价误差，但曲线在约 75.6 平方米后回落，不能据此断言大户型更便宜。35\% 门槛下仍有 28 条高报价漏报，均为一居。未触发提醒的房源也应核实挂牌价。
 
 拿到报价后，应按实际分摊和附加费判断月支出是否超出预算，并单独核对首月现金需求。模型仅覆盖 2026 年 6 月浦东九个板块的样本价档。推广前需用新月份挂牌复核估价误差和分类表现。
 
-\noindent\textbf{复核与工具使用。} OpenAI Codex 辅助编程、复算与文字整理。主分析与增强估价共用留出名单。论文案例默认二次项回归，主样本挂牌默认增强估价。两者共用普通逻辑回归提醒，切换月租模型不改变报价和提醒概率。
-
-\begingroup
-\setlength{\intextsep}{6pt}
-\renewcommand{\arraystretch}{1.10}
-% ==================== 第九节 ====================
-\clearpage
-\section{浦东三平台挂牌的补录与分组验证}
-\label{sec:platform}
-\subsection{从主样本到三平台清单}
-
-同月的挂牌清单能否帮助估价，需要区分两个问题。扩大清单后，可以检验模型对不同价档的适应性。固定原来的验证小区，才便于衡量新增训练数据的作用。
-
-三个平台的资料取自同一公开归档\textsuperscript{\cite{pudong-data}}，月份依据上游采集说明，缺少逐条采集日期。原有 2,369 条挂牌，回查列表后补录安居客 39 条、房天下 241 条、贝壳 20 条，共 2,669 条。主样本已计入安居客总数。按平台内挂牌编号去重，同一住房仍可能跨平台或多次刊登。
-
-\subsection{在各平台的全部挂牌上验证}
-
-按小区名或地址连接挂牌，各平台独立做五折分组验证\textsuperscript{\cite{roberts2017}}。每条挂牌仅在所属组留出时评估一次。原方案以面积及其平方项、室厅数、板块和朝向为自变量，对月租的自然对数做岭回归，再取指数还原为元。安居客和房天下用梯度提升树增加楼层、轨交、房屋描述等特征，排除搜索价档、标题中的报价和平台评分。贝壳仅有 23 组，保留岭回归作对照。
-
-\begin{table}[H]
-  \centering
-  \caption{同一平台、同一验证折的估价结果。均价基线取该折训练均价，误差单位为元/月。}
-  \label{tab:platforms}
-  \zihao{-5}
-  \begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
-    \toprule
-    平台 & 挂牌数 & 组数 & 均价 MAE & 模型 MAE & RMSE & 岭回归 $R^2$ & 模型 $R^2$ \\
-    \midrule
-    安居客 & 1,639 & 470 & 583.93 & 383.82 & 485.67 & 0.337 & 0.512 \\
-    房天下 & 988 & 410 & 1,565.50 & 867.16 & 1,506.02 & 0.601 & 0.645 \\
-    贝壳 & 42 & 23 & 300.23 & 316.17 & 388.68 & $-0.206$ & $-0.206$ \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-
-房天下的 $R^2$ 最高，月租误差也最大（表~\ref{tab:platforms}）。该平台报价跨度为 900 至 25,000 元。只看一厅且报价为 1,750 至 4,500 元的 497 条记录，MAE 降至 484.28 元，$R^2$ 也降至 0.196。按实际报价分层仅用于事后诊断。贝壳的 MAE 超过均价基线，系统只按其挂牌价测算支出。
-
-\subsection{固定原验证名单，分离模型与数据的影响}
-
-保留原来各折的验证挂牌，只在训练端加入与该折验证组无关的同平台补录。表~\ref{tab:paired} 的前两列得分反映模型与特征变化，后两列得分反映训练数据变化。
-
-\begin{table}[H]
-  \centering
-  \caption{固定原 2,369 条挂牌的分折后，比较三种训练方案的折外 $R^2$。}
-  \label{tab:paired}
-  \zihao{-5}
-  \begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-    \toprule
-    平台 & 验证挂牌数 & 原岭回归 & 新方案用原数据 & 新方案加补录 \\
-    \midrule
-    安居客 & 1,600 & 0.357 & 0.524 & 0.524 \\
-    房天下 & 747 & 0.404 & 0.559 & 0.543 \\
-    贝壳 & 22 & 0.413 & 0.413 & $-1.497$ \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-
-补录后，安居客的 $R^2$ 在三位小数下不变，房天下略降，贝壳小样本波动较大。扩充挂牌清单增加了查询范围，但未普遍改善对原有小区的预测。
-
-\subsection{有整租依据的挂牌能选多少}
-
-回查原文后，另有 23 条房天下旧记录补齐整租证据。全量清单含一居 1,626 条、两居 1,043 条。其中 2,021 条标明整租，648 条房天下挂牌仍待核实。按一居独住、两居均摊，每人月预算 2,000 元且无附加费时，83 条一居和 522 条两居符合预算。要求原文明示整租后，分别只剩 6 条和 490 条。每人再预留 200 元，分别剩 5 条和 213 条。低价一居尤其需要核实出租方式和计价单位。
-
-% ==================== 第十节 ====================
-\clearpage
-\section{增强估价能否改善预算判断}
-\label{sec:upgrade}
-\subsection{固定同一批小区比较估价方法}
-
-第 9 节的分平台模型可以读取挂牌描述。实时估价只使用租客能填写的面积、室数、板块、楼层段和三项标签，适用范围为主样本的九个建模板块、一室一厅或两室一厅。梯度提升树共 100 棵，深度上限 3，叶节点至少 7 条，学习率 0.07。
-
-保留原测试集的 67 个小区或地址组。安居客新增 39 条中，15 条与测试组相连，另外 24 条可加入原开发集。五轮五折验证时，每折还要排除与该折验证组相连的补录。表~\ref{tab:boost} 的前两行使用相同训练数据，后两行使用相同模型。所有方案均在同一批 266 条留出挂牌上评分。
-
-\begin{table}[H]
-  \centering
-  \caption{实时估价的分步比较。验证列对 25 折等权平均，留出列按挂牌计算，误差单位为元/月。}
-  \label{tab:boost}
-  \zihao{-5}
-  \begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
-    \toprule
-    & & \multicolumn{2}{c}{开发集验证} & \multicolumn{3}{c}{留出集复核} \\
-    \cmidrule(lr){3-4}\cmidrule(lr){5-7}
-    方案 & 最终训练数 & RMSE & $R^2$ & MAE & RMSE & $R^2$ \\
-    \midrule
-    面积二次项回归 & 993 & 534.93 & 0.286 & 432.58 & 526.70 & 0.411 \\
-    梯度提升，原样本 & 993 & 493.61 & 0.389 & 401.82 & 503.12 & 0.463 \\
-    梯度提升，含补录 & 1,017 & 493.41 & 0.390 & \textbf{400.03} & \textbf{501.21} & \textbf{0.467} \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-
-\subsection{模型变化和补录分别贡献多少}
-
-与二次项回归相比，含补录的梯度提升在 25 折中每折的 RMSE 都更低。留出集有 158 条挂牌的绝对误差减小，MAE 降低 32.55 元，约为 7.5\%。其中更换模型降低 30.75 元，补录再降低 1.80 元。差值用未舍入的预测计算。
-
-\begin{figure}[H]
-  \centering
-  \begin{tikzpicture}[x=.119cm,y=.69cm,font=\zihao{-5}]
-    \foreach \x in {-10,0,10,20,30,40,50,60,70} {
-      \draw[black!15,thin] (\x,.12) -- (\x,2.40);
-      \node[below] at (\x,.08) {\x};
-    }
-    \draw[black!60,dashed] (0,.10) -- (0,2.4);
-    \foreach \y/\name/\lo/\v/\hi/\labeltext in
-     {2/整体改进/2.48/32.55/65.81/{32.55\quad $[2.48,65.81]$},
-      1/仅增加补录/-4.60/1.80/9.16/{1.80\quad $[-4.60,9.16]$}} {
-       \node[anchor=east] at (-11,\y) {\name};
-       \draw[blue!45!black,line width=1.1pt] (\lo,\y)--(\hi,\y);
-       \foreach \endx in {\lo,\hi}{\draw[blue!45!black] (\endx,\y-.14)--(\endx,\y+.14);}
-       \fill[blue!45!black] (\v,\y) circle (2.35pt);
-       \node[anchor=west] at (72,\y) {\labeltext};
-    }
-  \end{tikzpicture}
-  \caption{留出 MAE 降幅（元/月）及其 95\% 百分位区间。正值表示误差下降，虚线表示没有变化。}
-  \label{fig:paired-gain}
-\end{figure}
-
-固定各方案预测，对 67 个留出组配对重抽样 10,000 次。图~\ref{fig:paired-gain} 中，仅补录的降幅区间跨过零。整体 $R^2$ 增幅为 0.056，区间为 $[-0.022,0.140]$。这些区间只反映留出小区构成的波动，未计入重新拟合和模型选择的不确定性。
-
-\subsection{隐藏报价后的误选与错过}
-
-对 59 条留出两居，设两人均摊，每人月预算为 2,000 元。先隐藏挂牌价，用估价筛选，再用实际报价核对。误选指实际超支却被选入，错过指实际可负担却被排除。
-
-\begin{table}[H]
-  \centering
-  \caption{留出两居的预算判断。附加费按每人每月计，其余各列均为挂牌条数。}
-  \label{tab:budget-risk}
-  \zihao{-5}
-  \begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-    \toprule
-    附加费 & 实际可负担 & 二次项误选 & 增强误选 & 二次项错过 & 增强错过 \\
-    \midrule
-    0 元 & 33 & 14 & 4 & 8 & 14 \\
-    200 元 & 16 & 0 & 0 & 13 & 16 \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-
-不计附加费时，增强估价少误选 10 条，也多错过 6 条。每人预留 200 元后，整套月租上限为 3,600 元。增强估价把实际可承担的 16 条全部排除（表~\ref{tab:budget-risk}）。因此，系统按实际挂牌价筛选。用估价试算时，若两种模型对预算判断不同，系统会提示核价。
-
-\endgroup
-
-% ==================== 结论 ====================
-\clearpage
-\section{结论与应用边界}
-\subsection{平均误差与较大误差的变化}
-
-增强估价降低了一居和两居的平均绝对误差，两种户型较大误差的变化方向却不同。表~\ref{tab:tail} 用绝对误差的第 95 百分位（P95）描述误差分布的上端。一居的 MAE 降低约 39 元，P95 提高约 113 元。两居的两项误差都下降，但留出样本只有 59 条。
-
-\begin{table}[H]
-  \centering
-  \caption{按户型比较同一批留出挂牌的绝对误差。单位为元/月。}
-  \label{tab:tail}
-  \zihao{-5}
-  \begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-    \toprule
-    户型 & 挂牌数 & 二次项 MAE & 增强 MAE & 二次项 P95 & 增强 P95 \\
-    \midrule
-    一室一厅 & 207 & 470.65 & 432.09 & 984.17 & 1,097.28 \\
-    两室一厅 & 59 & 298.98 & 287.54 & 639.51 & 528.99 \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-
-九个建模板块中，六个板块的 MAE 下降，北蔡、周浦和川沙上升。以周浦为例，36 条挂牌的 MAE 由 348.67 元升至 388.32 元。对实际报价在 4,400 至 4,500 元之间的 56 条留出挂牌，二次项回归平均低估 663.45 元，增强估价仍低估 576.17 元。该分层依据实际报价，只用于事后核查。
-
-\subsection{从整套月租到个人预算}
-
-报价未知时，可结合估价与高报价提醒安排看房和询价顺序。第 7 节的川沙两居，二次项回归估价为 3,693.05 元，增强估价为 3,843.63 元。若两人均摊、每人预留 100 元附加费，两种估价对应的个人月支出分别为 1,946.53 元和 2,021.82 元，恰好落在 2,000 元预算的两侧。拿到 4,000 元整套报价后，按相同假设每人实际需付 2,100 元。
-
-签约时还要核对付款周期。仍按第 7 节设定，每人每月另付 200 元、租期三个月。若押一付三，签约现金由押一付一的 4,200 元增加至 8,200 元。再加一次性费用 500 元，签约需备 8,700 元。假设押金全额退还，三个月净支出为 7,100 元。
-
-\subsection{验证范围与后续检验}
-
-二次项回归便于解释给定其他条件时面积与报价的关系，增强估价在这批留出挂牌上的平均误差更小。两者共用同一高报价提醒。第 10 节的预算误判表明，用任一估价直接排除房源都有错过可负担挂牌的风险。
-
-原留出集已用于多次模型复核。按组划分可以隔离已识别的小区和地址，无法消除同一房源异名刊登、挂牌价上限和平台筛选带来的偏差。下一步应固定模型和提醒门槛，在新月份分别报告各户型的 MAE、P95、误选与错过条数，并核对房源的出租方式和实际收费。
+\noindent\textbf{复核与工具使用。} OpenAI Codex 辅助编程、复算与文字整理。训练、诊断与报告使用同一份分组数据，网页和命令行按相同系数估价。
 
 % ==================== 参考文献 ====================
-{
-\renewcommand{\refname}{参考文献与数据来源}
-\begin{thebibliography}{9}
-  \zihao{-5}\linespread{1.22}\selectfont
-  \setlength{\itemsep}{2pt}
-  \setlength{\parsep}{0pt}
-  \bibitem{pudong-data}
-  yuancaoyaoHW. \href{https://github.com/yuancaoyaoHW/China-rent-skills}{\textit{China-rent-skills}}.
-  上海浦东安居客整租主样本 \nolinkurl{anjuke_candidates_clean.csv}，版本
-  \href{https://github.com/yuancaoyaoHW/China-rent-skills/blob/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1/anjuke_candidates_clean.csv}{\texttt{9e2fd77}}。
-  安居客、房天下和贝壳补充挂牌及位置资料，版本
-  \href{https://github.com/yuancaoyaoHW/China-rent-skills/tree/8bbbb77719b64e32ff1099e2e847e67e1c957bdf}{\texttt{8bbbb77}}。
-  \bibitem{bracke2013}
-  Bracke P. \href{https://cep.lse.ac.uk/pubs/download/sercdp0127.pdf}{\textit{House Prices and Rents: Micro Evidence from a Matched Dataset in Central London}}.
-  SERC Discussion Paper No.~127. London School of Economics and Political Science, 2013, Table~5.
-  \bibitem{roberts2017}
-  Roberts D R, Bahn V, Ciuti S, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure.
-  \textit{Ecography}, 2017, 40(8), 913--929. \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
-\end{thebibliography}
+\section*{参考文献与数据来源}
+{\sloppy\zihao{-5}\linespread{1.22}\selectfont
+\begin{list}{[\arabic{enumi}]}{\usecounter{enumi}\setlength{\leftmargin}{2.2em}\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}}
+  \item yuancaoyaoHW. \href{https://github.com/yuancaoyaoHW/China-rent-skills}{\textit{China-rent-skills}}. 上海浦东安居客整租数据集，\nolinkurl{anjuke_candidates_clean.csv}，版本 \texttt{9e2fd77}。
+  \item Bracke P. \href{https://cep.lse.ac.uk/pubs/download/sercdp0127.pdf}{\textit{House Prices and Rents: Micro Evidence from a Matched Dataset in Central London}}. SERC Discussion Paper No.~127. London School of Economics and Political Science, 2013.
+  \item Roberts D R, Bahn V, Ciuti S, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. \textit{Ecography}, 2017, 40(8), 913--929. \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
+\end{list}
 }
 
 \clearpage
@@ -935,9 +741,9 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 童文景 & 系统开发负责人 & 开发离线原型系统，接入月租估价和高报价提醒。测试挂牌分页、预算分摊和押金计算，准备从筛选房源到核算首月支出的系统演示。 & 25\%\\
 \bottomrule
 \end{tabularx}\par}
-\noindent 工作量按四人均分安排。提交记录用于追溯交付内容，无法完整反映数据整理、分析讨论、复核和演示准备的投入。
+\noindent 工作量按四人均分安排。下表仅统计各账号直接提交的修改，不用提交次数衡量数据整理、分析、复核和演示准备等工作的投入。
 \subsection*{GitHub 提交记录}
-\noindent 2026 年 12 月 21 日至 30 日，主分支截至配套代码提交 \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/b41ad25e96acc6dc3b2d0793c79c2f4be2bc1c84}{\texttt{b41ad25}} 共 34 次提交。统计按 Git 作者计数，合并提交计入，未含本次论文修订。\par\smallskip
+\noindent 2026 年 12 月 21 日至 29 日，主分支共 31 次提交。统计截至 \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}。点击编号可查看改动。\par\smallskip
 {\zihao{-5}\linespread{1.22}\selectfont
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.33}
@@ -945,18 +751,18 @@ L2 通过压缩斜率降低方差，也可能引入偏差。三档强度中，$\
 \toprule
 成员与账号 & 提交次数 & 主要改动 & 代表提交\\
 \midrule
-魏世杰\newline \texttt{WuAnTheShy} & 13 & 建立项目，整合估价、提醒和离线演示，补充面积二次项研究依据，汇总小组分工与协作记录。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/a8f36e7e8893b2bd1692ddb5aebf63f7fd574464}{\texttt{a8f36e7}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/59f8e84f0e298782fecdeab3a714e0c72f0bbcb3}{\texttt{59f8e84}}\\
+魏世杰\newline \texttt{WuAnTheShy} & 11 & 建立项目，接入普通逻辑回归与面积二次项，整合离线演示，补充相似挂牌留一对照和漏报案例。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d12b4d04925373d4630b790d83e1cc340c31a250}{\texttt{d12b4d0}}\\
 \addlinespace[3pt]
 吴语真\newline \texttt{5h1nnN} & 4 & 复算四档租房预算，核对临界挂牌数，联动附加费、选房筛选与个人支出，修正估价提示。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/30465e65b8389d5be46d340d5982440659108f15}{\texttt{30465e6}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/1ea99e80f67784a619d296a86f0ffa8bde046a6c}{\texttt{1ea99e8}}\\
 \addlinespace[3pt]
 闫容浩\newline \texttt{Yepiphany} & 7 & 补充回归诊断、分组验证、模型比较和敏感性分析，制作 10 张统计图并更新论文。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/f9527b0a2ecabfb68a33c241007ffe0440f59885}{\texttt{f9527b0}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/7f05218adc54fc9973e4c01bb87e5a55506a998e}{\texttt{7f05218}}\\
 \addlinespace[3pt]
-童文景\newline \texttt{Double-Cloth} & 10 & 完善输入校验与两端估价测试，编排 LaTeX 论文，补充三平台数据、增强估价和离线预算对照。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8ea2bcc7869b73e181fea26fa362bd96ce526757}{\texttt{8ea2bcc}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/b41ad25e96acc6dc3b2d0793c79c2f4be2bc1c84}{\texttt{b41ad25}}\\
+童文景\newline \texttt{Double-Cloth} & 9 & 完善数据和输入校验，检验网页与命令行估价的一致性，新增 LaTeX 论文及摘要。 & \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8ea2bcc7869b73e181fea26fa362bd96ce526757}{\texttt{8ea2bcc}}\newline \href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8c0924810b4bbff7760efd04aef19f4274df93c5}{\texttt{8c09248}}\\
 \bottomrule
 \end{tabularx}\par}
 
 \subsection*{从模型比较到系统更新}
 吴语真负责的面积与月租散点图展示了两类户型各自的报价分布。闫容浩用五轮五折分组交叉验证比较模型（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/8a3f155b599aee81b5abc386dcc6bced41bb2dd5}{\texttt{8a3f155}}）。25 次比较中，有 24 次加入面积二次项后均方根误差下降。魏世杰将新模型同步到网页和命令行（\href{https://github.com/WuAnTheShy/pudong-internship-rent-2026/commit/d0da9ebe35eddba6640c95f9a5a273da906472a4}{\texttt{d0da9eb}}），再用童文景编写的一致性测试核对两端估价。
 \subsection*{结果复核}
-在相同的 266 条留出挂牌上，扩展线性回归、面积二次项回归、含补录梯度提升的 MAE 依次为 474.74、432.58、400.03 元。配套版本通过 13 项基础检查、8 项分析检查和 8 项扩展检查。浏览器逐条核对了留出预测，并验证挂牌筛选、两种估价切换、预算分歧提示和首期支出计算。
+在 67 个留出组的 266 条挂牌上，平均绝对误差由 474.74 元降至 432.58 元。13 项基础检查和 8 项分析检查均通过。浏览器测试覆盖全部挂牌的 106 页清单、相似挂牌留一后的分页与预算对照、川沙估价、张江高报价提醒和个人支出测算。
 \end{document}
