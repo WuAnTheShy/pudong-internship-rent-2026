@@ -1,6 +1,7 @@
 """Recreate supplemental modeling tables and figures in dependency order."""
 from __future__ import annotations
 
+import budget_scenarios
 import cross_validation
 import diagnostics
 import logistic_analysis
@@ -10,7 +11,7 @@ import sensitivity
 
 
 def main() -> None:
-    for stage in (diagnostics, cross_validation, logistic_analysis, model_comparison,
+    for stage in (budget_scenarios, diagnostics, cross_validation, logistic_analysis, model_comparison,
                   sensitivity, model_figures):
         print(f'\n[{stage.__name__}]', flush=True)
         stage.main()

@@ -21,6 +21,26 @@ def stats(name):
 
 
 class AnalysisChecks(unittest.TestCase):
+    def test_budget_scenarios(self):
+        from train import PROCESSED
+        listings = pd.read_csv(PROCESSED)
+        scenarios = table('budget_scenarios').set_index(['monthly_budget', 'extra_per_person', 'rooms'])
+        self.assertTrue(scenarios.index.is_unique)
+        self.assertEqual(len(scenarios), 16)
+        for (limit, fee, rooms), row in scenarios.iterrows():
+            rent = listings.loc[listings.rooms == rooms, 'rent']
+            monthly = rent / rooms + fee
+            self.assertEqual(row.listings, len(rent))
+            self.assertEqual(row.affordable, (monthly <= limit).sum())
+            self.assertEqual(row.at_limit, (monthly == limit).sum())
+            self.assertEqual(row.whole_rent_limit, (limit - fee) * rooms)
+            self.assertAlmostEqual(row.affordable_pct, 100 * (monthly <= limit).mean(), places=2)
+        for limit, one, two in [(1800, 2, 72), (2000, 3, 205), (2200, 3, 266), (2500, 92, 336)]:
+            self.assertEqual(scenarios.loc[(limit, 0, 1), 'affordable'], one)
+            self.assertEqual(scenarios.loc[(limit, 0, 2), 'affordable'], two)
+        self.assertEqual(scenarios.loc[(2000, 0, 2), 'at_limit'], 51)
+        self.assertEqual(scenarios.loc[(2000, 200, 2), 'affordable'], 72)
+
     def test_ols(self):
         dev = development()
         est, info = table('regression_summary'), stats('ols_diagnostics')
