@@ -148,10 +148,15 @@ const {pathToFileURL}=require('node:url');
  assert.match(await text('#cost'),/2,200[\s\S]*6,600[\s\S]*4,200/);
  await snap('costs');
  // 同一套房的估价和分类结果不随个人预算变化。
- const paperPrediction=await text('#output');
+ // hashchange 完成前估价页仍可能隐藏，innerText 此时不包含页面布局产生的换行。
+ const paperOutput=async()=>{
+   await get('#output').waitFor({state:'visible'});
+   return text('#output');
+ };
+ const paperPrediction=await paperOutput();
  for(const b of [1800,2200,2500,2000]){
    await nav('find');await click('[data-budget="'+b+'"]');await click('#case');
-   assert.equal(await text('#output'),paperPrediction);
+   assert.equal(await paperOutput(),paperPrediction);
    assert((await text('#cost')).includes('个人月预算 ¥'+b.toLocaleString('en-US')));
    assert.match(await text('#cost'),/2,200[\s\S]*6,600[\s\S]*4,200/);
  }
@@ -247,11 +252,16 @@ const {pathToFileURL}=require('node:url');
  assert.equal(await get('#audit tbody tr').count(),231);
  assert.equal(await get('#audit tbody tr').filter({hasText:'（保留）'}).count(),98);
  await get('#flag').selectOption('0');await get('#auditSize').selectOption('5');
- assert.deepEqual(await get('.auditrow b').allTextContents(),['38 条','138 条','21 条','150 条','231 条']);
+ assert.deepEqual(await get('.auditrow b').allTextContents(),['37 条','138 条','21 条','150 条','231 条']);
  assert.equal(await get('#audit tbody tr').count(),5);
  await get('#auditSize').selectOption('all');
- for(const [k,count] of Object.entries({0:38,1:138,2:21,3:150,4:231,marked:506,all:1262})){
+ for(const [k,count] of Object.entries({0:37,1:138,2:21,3:150,4:231,marked:506,all:1262})){
    await get('#flag').selectOption(k);
+   if(k==='0'){
+     const groups=await get('#audit tbody td:nth-child(7)').allTextContents();
+     assert.equal(groups.filter(v=>v==='一居').length,34);
+     assert.equal(groups.filter(v=>v==='两居').length,3);
+   }
    const ids=await get('#audit tbody td:first-child').allTextContents();
    assert.equal(ids.length,count);assert.equal(new Set(ids).size,count);
    assert(ids.every((v,i)=>!i||+v>+ids[i-1]));
@@ -260,7 +270,9 @@ const {pathToFileURL}=require('node:url');
  await get('#auditSize').selectOption('25');assert.equal(await get('#audit tbody tr').count(),25);
  await get('#auditSize').selectOption('5');assert.equal(await get('#audit tbody tr').count(),5);
  for(const [i,c] of ['0.382','0.331','0.036'].entries()){
-   await click('[data-type="'+i+'"]'); assert((await text('#scatter')).includes(c))
+   await click('[data-type="'+i+'"]'); assert((await text('#scatter')).includes(c));
+   assert.deepEqual(await get('#scatter .areaFence text').allTextContents(),
+     [['一居 80.11 ㎡','两居 98 ㎡'],['一居 80.11 ㎡'],['两居 98 ㎡']][i]);
  }
  // 跨页面预算、首期现金、数据快照、收藏和历史记录。
  await nav('find');await click('#reset');

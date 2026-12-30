@@ -6,7 +6,7 @@
 
 报价未知时，利用房源条件估计整套月租，提示可能达到高报价标准的房源。拿到报价后，根据个人承担比例、附加费和租期核算支出。4,000 元是训练集整套月租的第 75 百分位。个人预算可以自行设定，不影响模型估价或高报价概率。
 
-**[下载正式视频（4 分 45 秒，MP4，27 MB）](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/video/pudong-rent-2026.mp4)** · [视频文件页](video/pudong-rent-2026.mp4) · [下载离线系统](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/系统演示.html) · [阅读项目报告](report/项目报告.pdf) · [LaTeX 源码](report/latex/项目报告.tex)
+**[观看系统操作演示（1 分 58 秒，MP4）](video/pudong-rent-2026.mp4)** · [下载离线系统](https://raw.githubusercontent.com/WuAnTheShy/pudong-internship-rent-2026/main/系统演示.html) · [阅读项目报告](report/项目报告.pdf) · [LaTeX 源码](report/latex/项目报告.tex)
 
 **预算示例**　项目比较每人每月 1,800、2,000、2,200 和 2,500 元四档预算。以两人平摊两居为例，每人每月预算 2,000 元时，附加费为 0 元和 200 元分别有 205 条和 72 条符合条件。若个人预算提高到 2,200 元并保留 200 元附加费，则有 205 条符合条件。
 
@@ -48,9 +48,19 @@
 
 数据取自 yuancaoyaoHW 公开整理的安居客挂牌。1262 条记录均为浦东一室一厅或两室一厅整租，月报价在 1750 至 4500 元之间。一居挂牌的月租中位数为 3500 元，两居为 4000 元。采集时已经按户型、区域和价格筛选，这些数字只描述这批房源。广告没有记录最后的签约价、几人入住或每人付了多少钱。[原始 CSV（固定版本）](https://github.com/yuancaoyaoHW/China-rent-skills/blob/9e2fd77d7e7e9636bd423e843b0e8b1da85ffcb1/anjuke_candidates_clean.csv) · [数据来源、校验值与字段说明](data/来源与字段.md)
 
+### 分户型筛查挂牌面积
+
+一居和两居的面积中位数分别为 48.1 和 60 平方米。我们在各户型内按 1.5 倍四分位距筛查，一居有 34 条超过 80.11 平方米，两居有 3 条超过 98 平方米，均无记录低于下界。[精确界限与计算方法](data/来源与字段.md)列出了两个户型的四分位数。37 条挂牌核对后全部保留，主模型不使用标记作为特征。
+
+在“市场分析”页切换户型，可对照散点图上的面积上界和“复核清洗记录”中的原表行号。37 条中有 34 条属于开发集。按[敏感性分析](report/tables/sensitivity.csv)逐折排除训练部分的面积标记后，25 折的平均 MAE 由 439.22 元降至 436.95 元，平均 RMSE 由 534.93 元变为 535.33 元。
+
 ## 月租估价与误差分析
 
 我们用面积、户型、板块、楼层和房源标签估算整套月租。花木只有 2 条、王港只有 1 条，保留在查询表中。其余九个板块共有 1259 条挂牌，用于训练、选模型和测试。划分数据时，同一小区或同一地址的挂牌放在同一组，这样可以检验模型遇到新小区时的表现。
+
+先在 **764 条训练挂牌**上拟合扩展线性回归。控制其他条件后，每增加 10 ㎡，拟合月租固定增加约 133 元。将挂牌月租减去拟合值，不足 40 ㎡、60 至不足 70 ㎡、80 ㎡ 及以上三组的平均残差分别为 −188、+191、−327 元。原模型两端平均高估、中间平均低估，因此考虑让租金增幅随面积变化。见论文第 4.3 节[图 4](report/figures/area_residuals.png)、[训练集逐条残差](report/tables/area_residual_points.csv)和[分段均值](report/tables/area_residuals.csv)。运行 `python code/area_residuals.py` 可以复现。图中两个方案均只拟合训练集，未使用最终模型的系数。
+
+在 **229 条验证挂牌**上，加入面积平方项后 RMSE 从 624.4 元降至 596.3 元。五轮五折在 993 条开发挂牌中按小区或地址整组重划。确定方案后，用全部 993 条重新拟合，最后在 266 条留出挂牌上复核。
 
 现用月租模型为**含面积二次项的多元线性回归**。按课程第 11 章的做法，令 A =（面积 − 50）/ 10，在第 9 章多元线性回归中同时放入 A 和 A²，用普通最小二乘法估计。普通逻辑回归沿用原来的 16 个解释变量和 35% 提醒门槛。
 
@@ -141,7 +151,7 @@ try { tectonic --outdir .. 项目报告.tex } finally { Pop-Location }
 
 | 内容 | 数据和检验 | 图形 |
 | --- | --- | --- |
-| 线性回归诊断 | [系数](report/tables/regression_summary.csv) · [整体检验、BP、JB](report/tables/ols_diagnostics.json) · [VIF](report/tables/vif.csv) · [逐条影响](report/tables/ols_influence.csv) | [VIF](report/figures/modeling/vif.png) · [Q–Q](report/figures/modeling/qq.png) · [Cook 距离](report/figures/modeling/cook_distance.png) |
+| 线性回归诊断 | [系数](report/tables/regression_summary.csv) · [整体检验、BP、JB](report/tables/ols_diagnostics.json) · [VIF](report/tables/vif.csv) · [逐条影响（补充）](report/tables/ols_influence.csv) | [VIF](report/figures/modeling/vif.png) · [Q–Q](report/figures/modeling/qq.png) · [Cook 距离（补充）](report/figures/modeling/cook_distance.png) |
 | 分组交叉验证 | [汇总](report/tables/cv_summary.csv) · [逐折](report/tables/cross_validation.csv) · [逐轮](report/tables/cv_repeats.csv) · [逐条折外预测](report/tables/cv_predictions.csv) | [箱线图](report/figures/modeling/cross_validation.png) |
 | 逻辑回归 | [联合与似然比检验](report/tables/logistic_diagnostics.json) · [优势比](report/tables/logistic_summary.csv) · [平均边际效应](report/tables/logistic_margins.csv) | [系数森林图](report/figures/modeling/coefficients.png) · [混淆矩阵](report/figures/modeling/confusion.png) · [PR 曲线](report/figures/modeling/precision_recall.png) |
 | 回归模型对比 | [汇总](report/tables/model_comparison.csv) · [逐折及参数](report/tables/model_folds.csv) · [正则化系数](report/tables/regularized_coefficients.csv) · [面积二次项检验](report/tables/quadratic_test.json) | [六种模型](report/figures/modeling/model_comparison.png) |

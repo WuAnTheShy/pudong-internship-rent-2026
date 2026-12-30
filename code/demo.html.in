@@ -114,7 +114,8 @@
 <div class="toggle"><button data-type="0">全部</button><button data-type="1">一居</button><button data-type="2">两居</button></div></div>
 <div id="scatter"></div>
 <div class="tip" id="readout"></div>
-<p class="note">每个点对应一条广告，重叠处颜色较深。虚线是按全样本四分位距法得到的面积上界。相关系数描述线性关系，不能推断因果。</p>
+<p class="note" id="areaRule"></p>
+<p class="note">每个点代表一条挂牌。按户型分别用 1.5 倍四分位距筛查，虚线标出各自的面积上界。相关系数描述线性关系。</p>
 </div>
 <div class="box"><h2>从原始挂牌到建模样本</h2>
 <p class="note">核对原文后，__MAIN_COUNT__ 条挂牌的月租、面积、户型均一致。下表各项可能重叠。</p>
@@ -132,7 +133,7 @@
 <p class="note">统计全部板块，独立于找房筛选。各列显示预算内条数 / 该户型总条数（占比）。占比变化按未取整的比例计算。</p>
 <div class="row between wraprow"><strong id="compareSummary" role="status"></strong><button id="showSimilar" class="link">查看相似挂牌明细 ↓</button></div>
 </div>
-<div class="box" id="auditPanel"><div class="row between wraprow"><h2>复核清洗记录</h2><div class="row wraprow auditfilters"><select id="flag" aria-label="选择核查项目"><option value="0">面积超出上界</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option><option value="marked">全部有标记的挂牌</option><option value="all">全部挂牌（含无标记）</option></select>
+<div class="box" id="auditPanel"><div class="row between wraprow"><h2>复核清洗记录</h2><div class="row wraprow auditfilters"><select id="flag" aria-label="选择核查项目"><option value="0">面积超出户型界限</option><option value="1">楼层未标</option><option value="2">搜索与挂牌板块不一致</option><option value="3">清理小区名前缀</option><option value="4">同组相似挂牌</option><option value="marked">全部有标记的挂牌</option><option value="all">全部挂牌（含无标记）</option></select>
 <select id="auditSize" aria-label="清洗记录显示数量"><option value="5">前 5 条</option><option value="25">前 25 条</option><option value="all">显示全部</option></select></div></div>
 <div id="audit"></div></div></div>
 </section>

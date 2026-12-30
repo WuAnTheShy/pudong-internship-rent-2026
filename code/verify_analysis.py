@@ -188,7 +188,9 @@ class AnalysisChecks(unittest.TestCase):
                 np.testing.assert_allclose(rows.linear_rmse, q[q.model == '扩展线性回归'].rmse)
         summary = table('sensitivity').set_index('scenario')
         self.assertEqual(summary.loc['去除全部相似标记', 'affected_full'], 231)
-        self.assertEqual(summary.loc['去除面积标记', 'affected_full'], 38)
+        self.assertEqual(summary.loc['去除面积标记', 'affected_full'], 37)
+        self.assertEqual(summary.loc['去除面积标记', 'affected_dev'], 34)
+        self.assertEqual(summary.loc['去除面积标记和上限且相似留一', 'affected_dev'], 243)
         self.assertEqual(summary.loc['去除4500元挂牌', 'affected_full'], 167)
         for name, rows in detail.groupby('scenario'):
             # Each affected listing occurs in exactly K-1 training folds per repeat.
@@ -200,6 +202,38 @@ class AnalysisChecks(unittest.TestCase):
         repeats = table('cv_repeats')
         for metric in ['precision', 'recall', 'f1', 'fp', 'fn']:
             self.assertAlmostEqual(now['cv_'+metric+'_mean'], repeats[metric].mean())
+
+    def test_area_residuals(self):
+        from common import ROOT
+        self.assertTrue((ROOT/'report/figures/area_residuals.png').is_file())
+        full = pd.read_csv(ROOT/'data/processed/listings.csv')
+        rows = full[full.split.eq('训练')].sort_values('source_row')
+        points = table('area_residual_points').sort_values('source_row')
+        self.assertEqual(len(points), 764)
+        self.assertTrue(points.split.eq('训练').all())
+        np.testing.assert_array_equal(points.source_row, rows.source_row)
+        np.testing.assert_allclose(points.area_m2, rows.area_m2)
+        np.testing.assert_allclose(points.rent, rows.rent)
+        saved = table('area_residuals')
+        self.assertEqual(len(saved), 6)
+        self.assertTrue(saved.scope.eq('训练集').all())
+        self.assertEqual(saved.n.sum(), len(rows))
+        groups = np.digitize(rows.area_m2, [40, 50, 60, 70, 80])
+        np.testing.assert_array_equal(saved.n, np.bincount(groups))
+        np.testing.assert_array_equal(points.band, saved.band.to_numpy()[groups])
+        np.testing.assert_allclose(saved.mean_area,
+                                   np.bincount(groups, weights=rows.area_m2)/saved.n)
+        for names, col in [(FULL, 'linear'), (QUADRATIC, 'quadratic')]:
+            x = matrix(rows, names)
+            y = rows.rent.to_numpy()
+            coeff = np.linalg.lstsq(x, y, rcond=None)[0]
+            if col == 'linear':
+                self.assertAlmostEqual(coeff[1], 133.10632735, places=6)
+            residual = y - x @ coeff
+            np.testing.assert_allclose(points[col], residual, rtol=0, atol=1e-6)
+            means = np.bincount(groups, weights=residual) / np.bincount(groups)
+            np.testing.assert_allclose(saved[col+'_mean'], means, rtol=0, atol=1e-6)
+            self.assertAlmostEqual(float(saved.n @ saved[col+'_mean'])/len(rows), 0, places=7)
 
     def test_figures(self):
         import xml.etree.ElementTree as ET

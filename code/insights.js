@@ -52,8 +52,17 @@ document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{$('cut').value
 inspectModels();inspectThreshold();
 
 
+// Match prepare.py: use every listing within its own layout, not the current search.
+const areaBounds=[1,2].map(rooms=>{
+ const group=rows.filter(r=>r.rooms===rooms), a=group.map(r=>r.area_m2).sort((x,y)=>x-y);
+ const q1=quantile(a,.25),q3=quantile(a,.75),d=1.5*(q3-q1);
+ const lower=q1-d,upper=q3+d;
+ if(group.some(r=>r.area_flag!==(r.area_m2<lower||r.area_m2>upper)))throw Error('户型面积标记与原表不符');
+ return {rooms,label:rooms===1?'一居':'两居',color:rooms===1?'#765740':'#af5010',
+         low:+lower.toFixed(2),high:+upper.toFixed(2),count:group.filter(r=>r.area_flag).length};
+});
 const checks=[
- ['面积超出 86 ㎡','核实后保留并标记',r=>r.area_flag],
+ ['面积超出户型界限',areaBounds.map(b=>b.label+b.count+' 条').join('，'),r=>r.area_flag],
  ['未说明楼层','单列为“未标”',r=>r.floor_band==='未标'],
  ['板块不一致','以实际挂牌板块为准',r=>r.market!==r.search_area],
  ['小区名带宣传前缀','清理后统一分组',r=>r.corrected_name],
@@ -89,7 +98,7 @@ function audit(){
  const visible=size==='all'?list:list.slice(0,Number(size));
  const count=n=>n.toLocaleString('zh-CN');
  $('audit').innerHTML=`<p class="note" role="status">共 ${count(list.length)} 条，已显示 ${count(visible.length)} 条。按原表行号排序，同一条挂牌的多个标记合并显示。</p>
- <div class="tablewrap" tabindex="0" role="region" aria-label="清洗明细，可滚动查看"><table><thead><tr><th>原表行号</th><th>小区</th><th>核查标记</th><th>搜索板块</th><th>挂牌板块</th><th>面积</th><th>楼层段</th>${type==='4'?'<th>总楼层</th><th>户型</th><th>整套月租</th><th>留一对应原表行</th>':''}<th>分组</th></tr></thead><tbody>${visible.map(({r,flags})=>`<tr>${[r.source_row,r.community,flags.map(i=>checks[i][0]).join('、')||'无',r.search_area,r.market,r.area_m2+' ㎡',r.floor_band,...(type==='4'?[r.floors_total??'未标',r.rooms===1?'一居':'两居',money(r.rent),r.first_row+(r.source_row===r.first_row?'（保留）':'')]:[]),r.group].map((v,i)=>'<td'+(i===2?' class="flagText"':'')+'>'+esc(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
+ <div class="tablewrap" tabindex="0" role="region" aria-label="清洗明细，可滚动查看"><table><thead><tr><th>原表行号</th><th>小区</th><th>核查标记</th><th>搜索板块</th><th>挂牌板块</th><th>面积</th>${type==='4'?'':'<th>户型</th><th>面积上界</th>'}<th>楼层段</th>${type==='4'?'<th>总楼层</th><th>户型</th><th>整套月租</th><th>留一对应原表行</th>':''}<th>分组</th></tr></thead><tbody>${visible.map(({r,flags})=>`<tr>${[r.source_row,r.community,flags.map(i=>checks[i][0]).join('、')||'无',r.search_area,r.market,r.area_m2+' ㎡',...(type==='4'?[]:[areaBounds[r.rooms-1].label,areaBounds[r.rooms-1].high+' ㎡']),r.floor_band,...(type==='4'?[r.floors_total??'未标',r.rooms===1?'一居':'两居',money(r.rent),r.first_row+(r.source_row===r.first_row?'（保留）':'')]:[]),r.group].map((v,i)=>'<td'+(i===2?' class="flagText"':'')+'>'+esc(v)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 $('flag').onchange=$('auditSize').onchange=audit;audit();
 function scatter(n){
@@ -106,8 +115,9 @@ function scatter(n){
  ${[20,40,60,80,100,120].map(v=>`<text x="${x(v)}" y="308" text-anchor="middle">${v}</text>`).join('')}
  <text x="12" y="13">元/月</text><text x="585" y="308">㎡</text>
  ${sample.map(r=>`<circle cx="${x(r.area_m2)}" cy="${y(r.rent)}" r="3.4" opacity=".48" fill="${r.rooms===1?'#765740':'#cb6b1a'}"><title>${esc(r.community)}　${r.area_m2}㎡　${r.rent}元</title></circle>`).join('')}
- <path d="M${x(86)} 23V285" stroke="#805c42" stroke-width="2" stroke-dasharray="5 5"/><text x="${x(86)+6}" y="19">86 ㎡</text>
+ ${areaBounds.filter(b=>!n||n===b.rooms).map(b=>`<g class="areaFence" fill="${b.color}"><path d="M${x(b.high)} 23V285" stroke="${b.color}" stroke-width="2" stroke-dasharray="5 5"/><text x="${x(b.high)+(b.rooms===1?-4:4)}" text-anchor="${b.rooms===1?'end':'start'}" y="16">${b.label} ${b.high} ㎡</text></g>`).join('')}
  <text x="232" y="328" fill="#765740">● 一居</text><text x="324" y="328" fill="#b1531b">● 两居</text></svg>`;
+ $('areaRule').textContent=areaBounds.filter(b=>!n||b.rooms===n).map(b=>b.label+' '+b.low+'–'+b.high+' ㎡，'+b.count+' 条超过上界').join('。')+'。核对原文后全部保留。';
  $('readout').textContent=['一居和两居合在一起看，面积与租金正相关。切换户型后，可以看到二者的差别。','一居面积越大，挂牌月租总体越高，但相同面积下报价仍有明显差异。','两居的线性相关很弱。样本价格上限可能压缩了租金差异。'][n];
 }
 document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>scatter(+b.dataset.type));scatter(0);

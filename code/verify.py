@@ -41,8 +41,15 @@ class ProjectChecks(unittest.TestCase):
         self.assertEqual(DATA.query('core==0').market.value_counts().to_dict(),{'花木':2,'王港':1})
         self.assertEqual(int((DATA.floor_band=='未标').sum()),138)
         self.assertEqual(int(DATA.floors_total.isna().sum()),2)
-        self.assertTrue(DATA.area_flag.equals(~DATA.area_m2.between(15.6,86.0)))
-        self.assertEqual(int(DATA.area_flag.sum()),38)
+        for rooms, lo, hi, count in [(1,15.8125,80.1125,34),(2,28.4,98.0,3)]:
+            group = DATA.loc[DATA.rooms.eq(rooms)]
+            np.testing.assert_allclose(iqr_bounds(group.area_m2), (lo,hi))
+            self.assertTrue(group.area_flag.equals(~group.area_m2.between(lo,hi)))
+            self.assertEqual(int(group.area_flag.sum()),count)
+            self.assertEqual(int((group.area_m2 < lo).sum()),0)
+        self.assertEqual(int(DATA.area_flag.sum()),37)
+        self.assertEqual(int(TEST.area_flag.sum()),3)
+        self.assertEqual(TEST.area_flag.tolist(), DATA.loc[DATA.split.eq('测试')].set_index('source_row').loc[TEST.source_row].area_flag.tolist())
         self.assertFalse(DATA.rent_flag.any())
         self.assertEqual(int(((DATA.rooms==2)&(DATA.rent==4000)).sum()),51)
         for name in ['south','metro','elevator']:
@@ -157,7 +164,7 @@ class ProjectChecks(unittest.TestCase):
         self.assertIn('普通逻辑回归', html)
         self.assertIn('分组交叉验证', html)
         self.assertEqual(len(parser.value['folds']),25)
-        self.assertEqual(sum(x['area_flag'] for x in parser.value['rows']),38)
+        self.assertEqual(sum(x['area_flag'] for x in parser.value['rows']),37)
         self.assertEqual(len(list(ROOT.glob('*.html'))),1)
 
     def test_latex_paper(self):

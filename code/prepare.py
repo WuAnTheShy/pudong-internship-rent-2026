@@ -120,7 +120,10 @@ def prepare() -> pd.DataFrame:
         ))
 
     df = pd.DataFrame(rows)
-    df['area_flag'] = ~df.area_m2.between(*iqr_bounds(df.area_m2))
+    # Compare areas within layout, before excluding sparse markets. Keep every listing.
+    df['area_flag'] = df.groupby('rooms')['area_m2'].transform(
+        lambda areas: ~areas.between(*iqr_bounds(areas))
+    )
     df['rent_flag'] = ~df.rent.between(*iqr_bounds(df.rent))
     df['group'] = grouped(rows)
     df['same_attributes'] = df.duplicated(
